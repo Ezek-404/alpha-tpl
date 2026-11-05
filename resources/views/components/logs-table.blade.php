@@ -177,7 +177,7 @@
                     </td>
 
                     <td class="px-3 py-1 text-[11px] text-gray-400 font-mono">{{ \Carbon\Carbon::parse($log->created_at)->format('Y-m-d H:i') }}</td>
-                    <td class="px-3 py-1 text-[11px]" x-data="{ openEditModal: false }">
+                    <td class="px-3 py-1 text-[11px]" x-data="editModalData('{{ $log->province ?? '' }}', '{{ $log->municipality ?? '' }}', '{{ $log->barangay ?? '' }}')">
                         <a href="{{ route('ctpl.show', $log->transaction_id) }}" class="text-[#58a6ff] hover:underline mr-1.5">View</a>
                         
                         <!-- Trigger Button -->
@@ -214,8 +214,48 @@
                                             </div>
 
                                             <div>
-                                                <x-input-label value="Address" class="text-[11px] text-gray-400 mb-1" />
+                                                <x-input-label value="House No. / Street / Subdv" class="text-[11px] text-gray-400 mb-1" />
                                                 <x-text-input name="address" type="text" value="{{ $log->address }}" class="w-full bg-[#161b22] text-gray-200 border-[#30363d] text-xs uppercase" required />
+                                            </div>
+
+                                            <!-- Province Dropdown -->
+                                            <div>
+                                                <label class="block text-[11px] text-gray-400 mb-1 font-medium">Province</label>
+                                                <select x-model="selectedProvinceId" @change="handleProvinceChange()" 
+                                                    class="w-full bg-[#161b22] text-gray-200 border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#58a6ff] cursor-pointer" required>
+                                                    <option value="">Select Province...</option>
+                                                    <template x-for="prov in provinces" :key="prov.id">
+                                                        <option :value="prov.id" x-text="prov.province_name" :selected="prov.province_name === province"></option>
+                                                    </template>
+                                                </select>
+                                                <input type="hidden" name="province" x-model="province">
+                                            </div>
+
+                                            <!-- Municipality / City Dropdown -->
+                                            <div>
+                                                <label class="block text-[11px] text-gray-400 mb-1 font-medium">Municipality / City</label>
+                                                <select x-model="selectedMunicipalityId" @change="handleMunicipalityChange()" :disabled="!selectedProvinceId"
+                                                    class="w-full bg-[#161b22] text-gray-200 border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#58a6ff] cursor-pointer disabled:opacity-50" required>
+                                                    <option value="">Select Municipality...</option>
+                                                    <template x-for="mun in municipalities" :key="mun.id">
+                                                        <option :value="mun.id" x-text="mun.municipality_name" :selected="mun.municipality_name === municipality"></option>
+                                                    </template>
+                                                </select>
+                                                <input type="hidden" name="municipality" x-model="municipality">
+                                            </div>
+
+                                            <!-- Barangay Dropdown -->
+                                            <div>
+                                                <label class="block text-[11px] text-gray-400 mb-1 font-medium">Barangay</label>
+                                                <select x-model="selectedBarangayId" @change="handleBarangayChange()" :disabled="!selectedMunicipalityId"
+                                                    class="w-full bg-[#161b22] text-gray-200 border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#58a6ff] cursor-pointer disabled:opacity-50" required>
+                                                    <option value="">Select Barangay...</option>
+                                                    <option value="-">-</option>
+                                                    <template x-for="brgy in barangays" :key="brgy.id">
+                                                        <option :value="brgy.id" x-text="brgy.barangay_name" :selected="brgy.barangay_name === barangay"></option>
+                                                    </template>
+                                                </select>
+                                                <input type="hidden" name="barangay" x-model="barangay">
                                             </div>
                                         </div>
 
@@ -411,6 +451,106 @@
 </style>
 
 <script>
+function editModalData(initialProvince, initialMunicipality, initialBarangay) {
+    return {
+        openEditModal: false,
+        provinces: window.dbProvinces || [],
+        municipalities: [],
+        barangays: [],
+        
+        province: initialProvince,
+        municipality: initialMunicipality,
+        barangay: initialBarangay,
+        
+        selectedProvinceId: '',
+        selectedMunicipalityId: '',
+        selectedBarangayId: '',
+
+        async init() {
+            if (this.province) {
+                const prov = this.provinces.find(p => p.province_name.toUpperCase() === this.province.toUpperCase());
+                if (prov) {
+                    this.selectedProvinceId = prov.id;
+                    try {
+                        let res = await fetch(`/api/municipalities/${prov.id}`);
+                        this.municipalities = await res.json();
+
+                        if (this.municipality) {
+                            const mun = this.municipalities.find(m => m.municipality_name.toUpperCase() === this.municipality.toUpperCase());
+                            if (mun) {
+                                this.selectedMunicipalityId = mun.id;
+                                let resMun = await fetch(`/api/barangays/${mun.id}`);
+                                this.barangays = await resMun.json();
+
+                                if (this.barangay) {
+                                    if (this.barangay === '-') {
+                                        this.selectedBarangayId = '-';
+                                    } else {
+                                        const brgy = this.barangays.find(b => b.barangay_name.toUpperCase() === this.barangay.toUpperCase());
+                                        if (brgy) {
+                                            this.selectedBarangayId = brgy.id;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } catch (err) {
+                        console.error('Error loading initial edit locations:', err);
+                    }
+                }
+            }
+        },
+
+        async handleProvinceChange() {
+            this.selectedMunicipalityId = '';
+            this.selectedBarangayId = '';
+            this.municipality = '';
+            this.barangay = '';
+            this.municipalities = [];
+            this.barangays = [];
+
+            const prov = this.provinces.find(p => p.id == this.selectedProvinceId);
+            this.province = prov ? prov.province_name : '';
+
+            if (!this.selectedProvinceId) return;
+
+            try {
+                let res = await fetch(`/api/municipalities/${this.selectedProvinceId}`);
+                this.municipalities = await res.json();
+            } catch (err) {
+                console.error('Error fetching municipalities:', err);
+            }
+        },
+
+        async handleMunicipalityChange() {
+            this.selectedBarangayId = '';
+            this.barangay = '';
+            this.barangays = [];
+
+            const mun = this.municipalities.find(m => m.id == this.selectedMunicipalityId);
+            this.municipality = mun ? mun.municipality_name : '';
+
+            if (!this.selectedMunicipalityId) return;
+
+            try {
+                let res = await fetch(`/api/barangays/${this.selectedMunicipalityId}`);
+                this.barangays = await res.json();
+            } catch (err) {
+                console.error('Error fetching barangays:', err);
+            }
+        },
+
+        handleBarangayChange() {
+            if (this.selectedBarangayId === '-') {
+                this.barangay = '-';
+            } else {
+                const brgy = this.barangays.find(b => b.id == this.selectedBarangayId);
+                this.barangay = brgy ? brgy.barangay_name : '';
+            }
+        }
+    }
+}
+
 function logsData() {
     return {
         search: '{{ request('search') }}',
@@ -430,7 +570,6 @@ function logsData() {
         },
 
         async performSearch() {
-            // Kunin ang active tab (all, isap, oicp) mula sa URL para hindi maghalo ang data
             const urlParams = new URLSearchParams(window.location.search);
             const currentTab = urlParams.get('tab') || 'all';
 
@@ -442,7 +581,6 @@ function logsData() {
             document.getElementById('logs-table-content').innerHTML = doc.getElementById('logs-table-content').innerHTML;
             document.getElementById('logs-pagination').innerHTML = doc.getElementById('logs-pagination').innerHTML;
             
-            // I-update din ang browser URL nang hindi nire-reload ang buong page
             const newUrl = `/transaction-logs?tab=${currentTab}&search=${encodeURIComponent(this.search)}&from=${this.from}&to=${this.to}&per_page=${this.perPage}`;
             window.history.pushState({}, '', newUrl);
 
@@ -455,14 +593,6 @@ function logsData() {
                 return;
             }
             
-            // Helper function para sa YYYY-MM-DD format
-            const formatToYYYYMMDD = (dateObj) => {
-                let year = dateObj.getFullYear();
-                let month = String(dateObj.getMonth() + 1).padStart(2, '0');
-                let day = String(dateObj.getDate()).padStart(2, '0');
-                return `${year}-${month}-${day}`;
-            };
-
             const rows = document.querySelectorAll('tbody tr');
 
             if (type === 'Batch ISAP') {

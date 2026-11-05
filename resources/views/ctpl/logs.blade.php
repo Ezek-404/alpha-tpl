@@ -7,4 +7,9 @@
             <x-logs-table :logs="$logs" />
         </div>
     </div>
+
+    <!-- I-injected natin ang dbProvinces dito para magamit ng Edit Modals sa logs-table component -->
+    <script>
+        window.dbProvinces = @json(\Illuminate\Support\Facades\DB::table('provinces')->orderBy('province_name', 'asc')->get());
+    </script>
 </x-app-layout>

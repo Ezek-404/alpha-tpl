@@ -34,7 +34,14 @@
                     <div class="absolute inset-0 text-[11px] font-bold uppercase tracking-tight data-container" style="font-family: 'Times New Roman', Times, serif !important;">
                         <div class="absolute top-[135px] left-[630px]">{{ $policy->policy_no }}</div>
                         <div class="absolute top-[175px] left-[15px] max-w-[350px] leading-tight">{{ $policy->assured }}</div>
-                        <div class="absolute top-[210px] left-[15px] max-w-[350px] leading-tight" style="line-height: 1;">{{ $policy->address }}</div>
+                        <div class="absolute top-[210px] left-[15px] max-w-[350px] leading-tight" style="line-height: 1;">
+                            {{ trim(implode(', ', array_filter([
+                                $policy->address ?? '',
+                                $policy->barangay ?? '',
+                                $policy->municipality ?? '',
+                                $policy->province ?? ''
+                            ]))) }}
+                        </div>
 
                         <!-- Date Issued -->
                         <div class="absolute top-[200px] left-[480px]">{{ strtoupper(\Carbon\Carbon::parse($policy->created_at)->format('M-d-y')) }}</div>
@@ -64,7 +71,14 @@
                     <div class="absolute inset-0 text-[11px] font-bold uppercase tracking-tight data-container" style="font-family: 'Times New Roman', Times, serif !important;">
                         <div class="absolute top-[198px] left-[585px]">{{ $policy->policy_no }}</div>
                         <div class="absolute top-[235px] left-[48px] max-w-[350px] leading-tight">{{ $policy->assured }}</div>
-                        <div class="absolute top-[260px] left-[48px] max-w-[350px] leading-tight" style="line-height: 1;">{{ $policy->address }}</div>
+                        <div class="absolute top-[260px] left-[48px] max-w-[350px] leading-tight" style="line-height: 1;">
+                            {{ trim(implode(', ', array_filter([
+                                $policy->address ?? '',
+                                $policy->barangay ?? '',
+                                $policy->municipality ?? '',
+                                $policy->province ?? ''
+                            ]))) }}
+                        </div>
 
                         <!-- Date Issued -->
                         <div class="absolute top-[250px] left-[445px]">{{ strtoupper(\Carbon\Carbon::parse($policy->created_at)->format('M-d-y')) }}</div>

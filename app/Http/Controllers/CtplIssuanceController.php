@@ -10,68 +10,88 @@ class CtplIssuanceController extends Controller
 {
     public function create()
     {
-        return view('ctpl.issuance');
+        // Kunin ang mga probinsya mula sa database nang naka-alphabetical order
+        $provinces = DB::table('provinces')->orderBy('province_name', 'asc')->get();
+        return view('ctpl.issuance', compact('provinces'));
+    }
+
+    public function getMunicipalities($provinceId)
+    {
+        $municipalities = DB::table('municipalities')
+            ->where('province_id', $provinceId)
+            ->orderBy('municipality_name', 'asc')
+            ->get();
+        return response()->json($municipalities);
+    }
+
+    public function getBarangays($municipalityId)
+    {
+        $barangays = DB::table('barangays')
+            ->where('municipality_id', $municipalityId)
+            ->orderBy('barangay_name', 'asc')
+            ->get();
+        return response()->json($barangays);
     }
 
     public function searchVehicle(Request $request)
     {
-        $type = $request->query('type'); // plate_no, file_no, chassis_no, engine_no, assured, address
-        $value = $request->query('value');
-
-        if (!$value) {
-            return response()->json(['success' => false, 'message' => 'Invalid parameters.']);
-        }
-
         try {
-            // Gamitin ang MAX(transaction_id) para makuha ang pinakabagong buong row ng ctpl_issuances ng sasakyan na ito
-            $query = DB::table('vehicles')
-                ->leftJoin('ctpl_issuances', function ($join) {
-                    $join->on('vehicles.vehicle_id', '=', 'ctpl_issuances.vehicle_id')
-                         ->whereRaw('ctpl_issuances.transaction_id = (SELECT MAX(ci.transaction_id) FROM ctpl_issuances ci WHERE ci.vehicle_id = vehicles.vehicle_id)');
-                });
+            $type = $request->input('type', 'plate_no');
+            $value = trim($request->input('value', ''));
 
-            // Piliin ang mga kolum kasama ang agent at amount
-            $query->select(
-                'vehicles.*', 
-                'ctpl_issuances.assured', 
-                'ctpl_issuances.address',
-                'ctpl_issuances.created_at as last_transaction_date',
-                'ctpl_issuances.agent',
-                'ctpl_issuances.amount'
-            );
-
-            // I-filter depende sa search type
-            if ($type === 'assured') {
-                $query->where('ctpl_issuances.assured', 'LIKE', '%' . $value . '%');
-            } elseif ($type === 'address') {
-                $query->where('ctpl_issuances.address', 'LIKE', '%' . $value . '%');
-            } elseif (in_array($type, ['plate_no', 'file_no', 'engine_no', 'chassis_no'])) {
-                $query->where('vehicles.' . $type, 'LIKE', '%' . $value . '%');
-            } else {
-                $query->where(function($q) use ($value) {
-                    $q->where('vehicles.plate_no', 'LIKE', '%' . $value . '%')
-                      ->orWhere('vehicles.file_no', 'LIKE', '%' . $value . '%');
-                });
-            }
-
-            $results = $query->limit(10)->get();
-
-            if ($results->isNotEmpty()) {
+            if (empty($value)) {
                 return response()->json([
-                    'success' => true,
-                    'data' => $results
+                    'success' => false,
+                    'data' => [],
+                    'message' => 'No search term provided'
                 ]);
             }
 
+            // Map frontend search type parameter to actual database column name
+            $searchColumn = 'vehicles.' . $type;
+            if ($type === 'file_no' || $type === 'mv_file') {
+                $searchColumn = 'vehicles.file_no';
+            }
+
+            // Kunin ang sasakyan mula sa vehicles table at i-join ang latest issuance nito
+            $vehicles = DB::table('vehicles')
+                ->leftJoin('ctpl_issuances', 'vehicles.vehicle_id', '=', 'ctpl_issuances.vehicle_id')
+                ->where($searchColumn, 'LIKE', '%' . $value . '%')
+                ->select(
+                    'vehicles.vehicle_id',
+                    'vehicles.year_model',
+                    'vehicles.make',
+                    'vehicles.series',
+                    'vehicles.color',
+                    'vehicles.file_no',
+                    'vehicles.file_no as mv_file',
+                    'vehicles.plate_no',
+                    'vehicles.chassis_no',
+                    'vehicles.engine_no',
+                    'vehicles.denomination',
+                    'ctpl_issuances.assured',
+                    'ctpl_issuances.address',
+                    'ctpl_issuances.province',
+                    'ctpl_issuances.municipality',
+                    'ctpl_issuances.barangay',
+                    'ctpl_issuances.agent',
+                    'ctpl_issuances.amount',
+                    'ctpl_issuances.created_at as last_transaction_date'
+                )
+                ->orderBy('vehicles.vehicle_id', 'desc')
+                ->limit(10)
+                ->get();
+
             return response()->json([
-                'success' => false,
-                'message' => 'No record found.'
+                'success' => true,
+                'data' => $vehicles
             ]);
 
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'data' => [],
+                'error' => $e->getMessage()
             ], 500);
         }
     }
@@ -89,9 +109,8 @@ class CtplIssuanceController extends Controller
                 ]);
             }
 
-            // Ginamit ang tamang column names base sa phpMyAdmin mo
             $coc = DB::table('coc_table')
-                ->where('coc_no', $cocNo) // Inayos mula 'coc_number' -> 'coc_no'
+                ->where('coc_no', $cocNo) 
                 ->first();
 
             if (!$coc) {
@@ -101,7 +120,6 @@ class CtplIssuanceController extends Controller
                 ]);
             }
 
-            // Inayos mula 'type' -> 'coc_type'
             if (strtoupper($coc->coc_type) !== strtoupper($classification)) { 
                 return response()->json([
                     'valid' => false, 
@@ -109,8 +127,6 @@ class CtplIssuanceController extends Controller
                 ]);
             }
 
-            // Inayos mula 'status' -> 'coc_status'
-            // Kung ang nakalagay sa screenshot mo ay 'Used', ibig sabihin hindi na sya pwedeng gamitin.
             if (strtolower($coc->coc_status) === 'used') { 
                 return response()->json([
                     'valid' => false, 
@@ -118,12 +134,11 @@ class CtplIssuanceController extends Controller
                 ]);
             }
 
-            // Kung hindi 'used' (halimbawa, 'Available' o blanko), pwede itong gamitin!
             return response()->json(['valid' => true]);
 
         } catch (\Exception $e) {
             return response()->json([
-                'valid' => false, 
+                'valid' => false,
                 'message' => 'Database Error: ' . $e->getMessage()
             ]);
         }
@@ -141,7 +156,6 @@ class CtplIssuanceController extends Controller
                 ]);
             }
 
-            // 🟢 Inayos ang table at column base sa iyong phpMyAdmin
             $policyExists = DB::table('ctpl_issuances') 
                 ->where('policy_no', $policyNo)
                 ->exists();
@@ -165,10 +179,13 @@ class CtplIssuanceController extends Controller
 
     public function store(Request $request)
     {
-        // 1. Validate ang mga input galing sa form
+        // 1. Validate ang mga input kasama ang foreign key IDs
         $validated = $request->validate([
             'assured'      => 'required|string|max:100',
             'address'      => 'required|string|max:255',
+            'province'     => 'required|string|max:100',
+            'municipality' => 'required|string|max:100',
+            'barangay'     => 'required|string|max:100',
             'denomination' => 'required|string|max:50',
             'year_model'   => 'required|integer|min:1900|max:2100',
             'make'         => 'required|string|max:50',
@@ -187,33 +204,30 @@ class CtplIssuanceController extends Controller
         DB::beginTransaction();
 
         try {
-            // 2. Check kung existing na ang vehicle gamit ang plate_no at file_no
+            // 2. Check kung existing na ang vehicle gamit ang file_no
             $vehicle = DB::table('vehicles')
                 ->where('file_no', strtoupper($validated['mv_file']))
                 ->first();
 
-            // Mga column na kasama lang sa vehicles table mo
             $vehicleData = [
                 'year_model'   => $validated['year_model'],
                 'make'         => strtoupper($validated['make']),
                 'series'       => strtoupper($validated['series']),
                 'denomination' => $validated['denomination'],
                 'color'        => strtoupper($validated['color']),
-                'plate_no'     => strtoupper($validated['plate_no']), // Isinama na rin natin dito para mag-update kung nagbago
+                'plate_no'     => strtoupper($validated['plate_no']), 
                 'chassis_no'   => strtoupper($validated['chassis_no']),
                 'engine_no'    => strtoupper($validated['engine_no']),
                 'updated_at'   => now(),
             ];
 
             if ($vehicle) {
-                // Kung meron nang record gamit ang file_no, i-update ang details nito (pati bago o lumang plate_no)
                 DB::table('vehicles')
                     ->where('vehicle_id', $vehicle->vehicle_id)
                     ->update($vehicleData);
                 
                 $vehicleId = $vehicle->vehicle_id;
             } else {
-                // Kung wala pa, mag-i-insert ng bago
                 $vehicleData['file_no'] = strtoupper($validated['mv_file']);
                 $vehicleData['created_at'] = now();
                 
@@ -227,10 +241,13 @@ class CtplIssuanceController extends Controller
                 throw new \Exception('The selected COC Number ('.$validated['coc_no'].') does not exist in the database.');
             }
 
-            // 4. I-save sa ctpl_issuances table at kunin ang bagong transaction_id
+            // 4. I-save sa ctpl_issuances table kasama ang Foreign Key IDs
             $transactionId = DB::table('ctpl_issuances')->insertGetId([
                 'assured'      => strtoupper($validated['assured']),
                 'address'      => strtoupper($validated['address']),
+                'province'     => strtoupper($validated['province']),
+                'municipality' => strtoupper($validated['municipality']),
+                'barangay'     => strtoupper($validated['barangay']),
                 'policy_no'    => $validated['policy_no'],
                 'agent'        => strtoupper($validated['agent']),
                 'amount'       => $validated['amount'],
@@ -250,7 +267,6 @@ class CtplIssuanceController extends Controller
 
             DB::commit();
 
-            // 6. Mag-redirect patungo sa show route bitbit ang bagong transaction_id
             return redirect()->route('ctpl.show', $transactionId)
                  ->with('success', 'CTPL Policy successfully issued!');
 
@@ -266,17 +282,13 @@ class CtplIssuanceController extends Controller
     public function logs(Request $request)
     {
         $search = trim($request->query('search'));
-        
-        // Kunin ang tab parameter, default sa 'all'
         $tab = $request->query('tab', 'all');
-
-        // Default sa ngayong araw ang from at to kung walang pinili
         $from = $request->query('from', Carbon::today()->format('Y-m-d'));
         $to = $request->query('to', Carbon::today()->format('Y-m-d'));
-
-        // Kunin ang per_page value mula sa request, default sa 10 kung wala
         $perPage = $request->query('per_page', 10);
 
+        // HINDI na kailangan i-leftJoin ang provinces, municipalities, at barangays 
+        // dahil text na mismo ang nakaimbak sa ctpl_issuances table (province, municipality, barangay)
         $query = DB::table('ctpl_issuances')
             ->join('vehicles', 'ctpl_issuances.vehicle_id', '=', 'vehicles.vehicle_id')
             ->join('coc_table', 'ctpl_issuances.coc_id', '=', 'coc_table.coc_id')
@@ -293,17 +305,15 @@ class CtplIssuanceController extends Controller
                 'vehicles.engine_no', 
                 'vehicles.chassis_no', 
                 'coc_table.coc_no',
-                'coc_table.class' // <-- Idinagdag para masigurong nakukuha ang class (ISAP/OICP)
+                'coc_table.class'
             );
 
-        // Filter ayon sa Tab Navigation (ISAP o OICP)
         if ($tab === 'isap') {
             $query->where('coc_table.class', 'ISAP');
         } elseif ($tab === 'oicp') {
             $query->where('coc_table.class', 'OICP');
         }
 
-        // Filter ayon sa Date Range (From at To)
         if (!empty($from) && !empty($to)) {
             $query->whereBetween('ctpl_issuances.created_at', [
                 $from . ' 00:00:00', 
@@ -315,7 +325,6 @@ class CtplIssuanceController extends Controller
             $query->whereDate('ctpl_issuances.created_at', '<=', $to);
         }
 
-        // Filter ayon sa search query
         if (!empty($search)) {
             $query->where(function($q) use ($search) {
                 $q->where('ctpl_issuances.assured', 'LIKE', '%' . $search . '%')
@@ -339,7 +348,8 @@ class CtplIssuanceController extends Controller
 
     public function showResult($id)
     {
-        // Kunin ang policy at ang mga detalye ng sasakyan gamit ang transaction_id
+        // HINDI na kailangan i-leftJoin ang provinces, municipalities, at barangays 
+        // dahil text na mismo ang nakaimbak sa ctpl_issuances table (province, municipality, barangay)
         $policy = DB::table('ctpl_issuances')
             ->join('vehicles', 'ctpl_issuances.vehicle_id', '=', 'vehicles.vehicle_id')
             ->join('coc_table', 'ctpl_issuances.coc_id', '=', 'coc_table.coc_id')
@@ -351,7 +361,7 @@ class CtplIssuanceController extends Controller
                 'vehicles.color', 
                 'vehicles.chassis_no', 
                 'vehicles.engine_no', 
-                'vehicles.denomination', // <--- Dito natin binabasa ang uri/klase ng sasakyan
+                'vehicles.denomination', 
                 'vehicles.file_no as mv_file', 
                 'coc_table.coc_no'
             )
@@ -362,11 +372,9 @@ class CtplIssuanceController extends Controller
             abort(404, 'Policy not found.');
         }
         
-        // Kunin at gawing uppercase ang denomination para madaling i-match
         $deniv = strtoupper(trim($policy->denomination ?? ''));
-        $type = 'result'; // default fallback
+        $type = 'result'; 
 
-        // Logic para sa pagtukoy ng folder batay sa ibinigay mong mapping
         if (str_contains($deniv, 'MC') || str_contains($deniv, 'MTC')) {
             $type = 'mc';
         } elseif (
@@ -385,66 +393,70 @@ class CtplIssuanceController extends Controller
             $type = 'cv';
         }
 
-        // I-check kung umiiral ang view sa tamang folder (resources/views/ctpl/{type}/show.blade.php)
         $viewName = "ctpl.{$type}.show";
         
         if (view()->exists($viewName)) {
             return view($viewName, compact('policy'));
         }
 
-        // Fallback kung sakaling wala o hindi pasok sa kategorya
         return view('ctpl.result', compact('policy'));
     }
 
     public function updateLog(\Illuminate\Http\Request $request, $transaction_id)
     {
         $request->validate([
-            'assured' => 'required|string|max:255',
-            'address' => 'required|string|max:255',
-            'agent' => 'nullable|string|max:255',
-            'amount' => 'nullable|numeric',
-            'year_model' => 'nullable|string|max:255',
-            'make' => 'nullable|string|max:255',
-            'series' => 'nullable|string|max:255',
+            'assured'      => 'required|string|max:255',
+            'address'      => 'required|string|max:255',
+            'province'     => 'required|string|max:255',     // Binago mula province_id
+            'municipality' => 'required|string|max:255', // Binago mula municipality_id
+            'barangay'     => 'required|string|max:255',     // Binago mula barangay_id
+            'agent'        => 'nullable|string|max:255',
+            'amount'       => 'nullable|numeric',
+            'year_model'   => 'nullable|string|max:255',
+            'make'         => 'nullable|string|max:255',
+            'series'       => 'nullable|string|max:255',
             'denomination' => 'nullable|string|max:255',
-            'color' => 'nullable|string|max:255',
-            'plate_no' => 'nullable|string|max:255',
-            'file_no' => 'nullable|string|max:255',
-            'engine_no' => 'nullable|string|max:255',
-            'chassis_no' => 'nullable|string|max:255',
+            'color'        => 'nullable|string|max:255',
+            'plate_no'     => 'nullable|string|max:255',
+            'file_no'      => 'nullable|string|max:255',
+            'engine_no'    => 'nullable|string|max:255',
+            'chassis_no'   => 'nullable|string|max:255',
         ]);
 
-        $issuance = \Illuminate\Support\Facades\DB::table('ctpl_issuances')
+        $issuance = DB::table('ctpl_issuances')
             ->where('transaction_id', $transaction_id)
             ->first();
 
         if ($issuance) {
-            // 1. I-update ang ctpl_issuances (Assured, Address, Agent, Amount)
-            \Illuminate\Support\Facades\DB::table('ctpl_issuances')
+            // 1. I-update ang ctpl_issuances (kasama ang mga bagong text columns para sa lokasyon)
+            DB::table('ctpl_issuances')
                 ->where('transaction_id', $transaction_id)
                 ->update([
-                    'assured' => $request->assured,
-                    'address' => $request->address,
-                    'agent' => $request->agent,
-                    'amount' => $request->amount,
-                    'updated_at' => now(),
+                    'assured'      => strtoupper($request->assured),
+                    'address'      => strtoupper($request->address),
+                    'province'     => strtoupper($request->province),
+                    'municipality' => strtoupper($request->municipality),
+                    'barangay'     => strtoupper($request->barangay),
+                    'agent'        => strtoupper($request->agent),
+                    'amount'       => $request->amount,
+                    'updated_at'   => now(),
                 ]);
 
             // 2. I-update ang vehicles table (Lahat ng detalye ng sasakyan)
             if ($issuance->vehicle_id) {
-                \Illuminate\Support\Facades\DB::table('vehicles')
+                DB::table('vehicles')
                     ->where('vehicle_id', $issuance->vehicle_id)
                     ->update([
-                        'year_model' => $request->year_model,
-                        'make' => $request->make,
-                        'series' => $request->series,
+                        'year_model'   => $request->year_model,
+                        'make'         => strtoupper($request->make),
+                        'series'       => strtoupper($request->series),
                         'denomination' => $request->denomination,
-                        'color' => $request->color,
-                        'plate_no' => $request->plate_no,
-                        'file_no' => $request->file_no,
-                        'engine_no' => $request->engine_no,
-                        'chassis_no' => $request->chassis_no,
-                        'updated_at' => now(),
+                        'color'        => strtoupper($request->color),
+                        'plate_no'     => strtoupper($request->plate_no),
+                        'file_no'      => strtoupper($request->file_no),
+                        'engine_no'    => strtoupper($request->engine_no),
+                        'chassis_no'   => strtoupper($request->chassis_no),
+                        'updated_at'   => now(),
                     ]);
             }
         }
@@ -454,21 +466,17 @@ class CtplIssuanceController extends Controller
 
     public function cancelLog($transaction_id)
     {
-        $issuance = \Illuminate\Support\Facades\DB::table('ctpl_issuances')
+        $issuance = DB::table('ctpl_issuances')
             ->where('transaction_id', $transaction_id)
             ->first();
 
         if ($issuance) {
-            // Halimbawa, kung may status column ka sa ctpl_issuances:
-            \Illuminate\Support\Facades\DB::table('ctpl_issuances')
+            DB::table('ctpl_issuances')
                 ->where('transaction_id', $transaction_id)
                 ->update([
-                    'status' => 'CANCELLED', // O kung anuman ang status field name mo
+                    'status' => 'CANCELLED', 
                     'updated_at' => now(),
                 ]);
-            
-            // O kung gusto mo namang i-delete o burahin nang tuluyan sa database, palitan ito ng:
-            // DB::table('ctpl_issuances')->where('transaction_id', $transaction_id)->delete();
         }
 
         return redirect()->route('ctpl.logs')->with('success', 'Policy has been cancelled successfully.');
