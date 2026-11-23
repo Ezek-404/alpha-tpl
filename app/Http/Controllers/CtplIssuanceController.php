@@ -461,7 +461,7 @@ class CtplIssuanceController extends Controller
             }
         }
 
-        return redirect()->route('ctpl.logs')->with('success', 'Transaction updated successfully.');
+       return redirect()->back()->with('success', 'Transaction updated successfully.');
     }
 
     public function cancelLog($transaction_id)

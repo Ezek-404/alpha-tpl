@@ -131,7 +131,7 @@
                     <th class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 w-32">Plate Number</th>
                     <th class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 w-40">Agent</th>
                     <th class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 w-36">Date Issued</th>
-                    <th class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 w-20">Option</th>
+                    <th class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 w-28">Option</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-[#30363d]">
@@ -177,12 +177,17 @@
                     </td>
 
                     <td class="px-3 py-1 text-[11px] text-gray-400 font-mono">{{ \Carbon\Carbon::parse($log->created_at)->format('Y-m-d H:i') }}</td>
-                    <td class="px-3 py-1 text-[11px]" x-data="editModalData('{{ $log->province ?? '' }}', '{{ $log->municipality ?? '' }}', '{{ $log->barangay ?? '' }}')">
+                    <td class="px-3 py-1 text-[11px] whitespace-nowrap" x-data="editModalData('{{ $log->province ?? '' }}', '{{ $log->municipality ?? '' }}', '{{ $log->barangay ?? '' }}')">
                         <a href="{{ route('ctpl.show', $log->transaction_id) }}" class="text-[#58a6ff] hover:underline mr-1.5">View</a>
                         
                         <!-- Trigger Button -->
-                        <button @click="openEditModal = true" type="button" class="text-[#2ea043] hover:underline bg-transparent border-0 p-0 cursor-pointer">
+                        <button @click="openModal()" type="button" class="text-[#2ea043] hover:underline bg-transparent border-0 p-0 mr-1.5 cursor-pointer">
                             Edit
+                        </button>
+
+                        <!-- Copy ISAP Button -->
+                        <button @click="copyRowForIsap($el.closest('tr'))" type="button" class="text-[#d29922] hover:underline bg-transparent border-0 p-0 cursor-pointer" title="Copy CTPL data for ISAP">
+                            ISAP
                         </button>
 
                         <!-- Modal Overlay -->
@@ -225,7 +230,7 @@
                                                     class="w-full bg-[#161b22] text-gray-200 border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#58a6ff] cursor-pointer" required>
                                                     <option value="">Select Province...</option>
                                                     <template x-for="prov in provinces" :key="prov.id">
-                                                        <option :value="prov.id" x-text="prov.province_name" :selected="prov.province_name === province"></option>
+                                                        <option :value="prov.id" x-text="prov.province_name"></option>
                                                     </template>
                                                 </select>
                                                 <input type="hidden" name="province" x-model="province">
@@ -238,7 +243,7 @@
                                                     class="w-full bg-[#161b22] text-gray-200 border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#58a6ff] cursor-pointer disabled:opacity-50" required>
                                                     <option value="">Select Municipality...</option>
                                                     <template x-for="mun in municipalities" :key="mun.id">
-                                                        <option :value="mun.id" x-text="mun.municipality_name" :selected="mun.municipality_name === municipality"></option>
+                                                        <option :value="mun.id" x-text="mun.municipality_name"></option>
                                                     </template>
                                                 </select>
                                                 <input type="hidden" name="municipality" x-model="municipality">
@@ -252,7 +257,7 @@
                                                     <option value="">Select Barangay...</option>
                                                     <option value="-">-</option>
                                                     <template x-for="brgy in barangays" :key="brgy.id">
-                                                        <option :value="brgy.id" x-text="brgy.barangay_name" :selected="brgy.barangay_name === barangay"></option>
+                                                        <option :value="brgy.id" x-text="brgy.barangay_name"></option>
                                                     </template>
                                                 </select>
                                                 <input type="hidden" name="barangay" x-model="barangay">
@@ -466,37 +471,43 @@ function editModalData(initialProvince, initialMunicipality, initialBarangay) {
         selectedMunicipalityId: '',
         selectedBarangayId: '',
 
-        async init() {
-            if (this.province) {
-                const prov = this.provinces.find(p => p.province_name.toUpperCase() === this.province.toUpperCase());
-                if (prov) {
-                    this.selectedProvinceId = prov.id;
-                    try {
-                        let res = await fetch(`/api/municipalities/${prov.id}`);
-                        this.municipalities = await res.json();
+        init() {
+            // On-demand loading sa openModal() upang mabilis ang pag-load ng table
+        },
 
-                        if (this.municipality) {
-                            const mun = this.municipalities.find(m => m.municipality_name.toUpperCase() === this.municipality.toUpperCase());
-                            if (mun) {
-                                this.selectedMunicipalityId = mun.id;
-                                let resMun = await fetch(`/api/barangays/${mun.id}`);
-                                this.barangays = await resMun.json();
+        async openModal() {
+            this.openEditModal = true;
+            
+            if (!this.province) return;
 
-                                if (this.barangay) {
-                                    if (this.barangay === '-') {
-                                        this.selectedBarangayId = '-';
-                                    } else {
-                                        const brgy = this.barangays.find(b => b.barangay_name.toUpperCase() === this.barangay.toUpperCase());
-                                        if (brgy) {
-                                            this.selectedBarangayId = brgy.id;
-                                        }
-                                    }
+            const prov = this.provinces.find(p => p.province_name.toUpperCase().trim() === this.province.toUpperCase().trim());
+            if (prov) {
+                this.selectedProvinceId = prov.id;
+                
+                try {
+                    let res = await fetch(`/api/municipalities/${prov.id}`);
+                    this.municipalities = await res.json();
+
+                    if (this.municipality) {
+                        const mun = this.municipalities.find(m => m.municipality_name.toUpperCase().trim() === this.municipality.toUpperCase().trim());
+                        if (mun) {
+                            this.selectedMunicipalityId = mun.id;
+
+                            let resMun = await fetch(`/api/barangays/${mun.id}`);
+                            this.barangays = await resMun.json();
+
+                            if (this.barangay === '-') {
+                                this.selectedBarangayId = '-';
+                            } else if (this.barangay) {
+                                const brgy = this.barangays.find(b => b.barangay_name.toUpperCase().trim() === this.barangay.toUpperCase().trim());
+                                if (brgy) {
+                                    this.selectedBarangayId = brgy.id;
                                 }
                             }
                         }
-                    } catch (err) {
-                        console.error('Error loading initial edit locations:', err);
                     }
+                } catch (err) {
+                    console.error('Error loading locations on open:', err);
                 }
             }
         },
@@ -567,6 +578,81 @@ function logsData() {
             } else {
                 this.selectedLogs = Array.from(checkboxes).map(cb => cb.value);
             }
+        },
+
+        copyRowForIsap(row) {
+            if (!row) return;
+
+            const rawCoc = row.getAttribute('data-coc') || '';
+            const cocNo = rawCoc.startsWith('010') ? rawCoc : '010' + rawCoc;
+            const plateNo = row.getAttribute('data-plate') || 'None';
+            const mvFileNo = row.getAttribute('data-mvfile') || 'None';
+            const motorNo = row.getAttribute('data-motor') || 'None';
+            const chassisNo = row.getAttribute('data-chassis') || 'None';
+            const rawAssuredName = row.getAttribute('data-assured') || 'None';
+            const assuredName = rawAssuredName.replace(/[^a-zA-Z0-9\s]/g, '').trim();
+
+            const createdAtStr = row.getAttribute('data-created') || '';
+            const createdDate = new Date(createdAtStr);
+            const validDate = isNaN(createdDate.getTime()) ? new Date() : createdDate;
+            const inceDate = (validDate.getMonth() + 1) + '/' + validDate.getDate() + '/' + validDate.getFullYear();
+
+            const expDateObj = new Date(validDate);
+            expDateObj.setFullYear(expDateObj.getFullYear() + 1);
+            const expiDate = (expDateObj.getMonth() + 1) + '/' + expDateObj.getDate() + '/' + expDateObj.getFullYear();
+
+            const rawMvType = (row.getAttribute('data-mvtype') || '').trim().toUpperCase();
+            let mvType = 'HB';
+            switch (rawMvType) {
+                case 'MC': mvType = 'M'; break;
+                case 'MTC': mvType = 'MS'; break;
+                case 'CAR':
+                case 'PASSENGER CAR':
+                case 'COUPE':
+                case 'HATCHBACK':
+                case 'SEDAN': mvType = 'C'; break;
+                case 'SUV': mvType = 'SV'; break;
+                case 'UTILITY VEHICLE': mvType = 'UV'; break;
+                case 'TRICYCLE': mvType = 'TC'; break;
+                case 'TRUCK': mvType = 'TK'; break;
+                case 'TRAILER': mvType = 'TL'; break;
+                default: mvType = rawMvType || 'HB';
+            }
+
+            let premType = '10';
+            switch (mvType) {
+                case 'C':
+                case 'SV':
+                case 'UV':
+                    premType = '1';
+                    break;
+                case 'M':
+                case 'MS':
+                case 'TC':
+                case 'TL':
+                    premType = '7';
+                    break;
+                case 'TK':
+                    premType = '3';
+                    break;
+            }
+
+            const payload = {
+                coc_no: cocNo,
+                plate_no: plateNo,
+                mv_file: mvFileNo,
+                engine_no: motorNo,
+                chassis_no: chassisNo,
+                ince_date: inceDate,
+                expi_date: expiDate,
+                mv_type: mvType,
+                prem_type: premType,
+                assured: assuredName
+            };
+
+            navigator.clipboard.writeText(JSON.stringify(payload))
+                .then(() => alert(`Nakopya na ang data para sa COC ${cocNo} para sa ISAP!`))
+                .catch(() => alert('Hindi makopya sa clipboard. Siguraduhing naka-allow ang clipboard permission.'));
         },
 
         async performSearch() {
