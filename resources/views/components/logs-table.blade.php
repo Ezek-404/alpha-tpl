@@ -131,7 +131,7 @@
                     <th class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 w-32">Plate Number</th>
                     <th class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 w-40">Agent</th>
                     <th class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 w-36">Date Issued</th>
-                    <th class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 w-28">Option</th>
+                    <th class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 w-20">Option</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-[#30363d]">
@@ -177,17 +177,12 @@
                     </td>
 
                     <td class="px-3 py-1 text-[11px] text-gray-400 font-mono">{{ \Carbon\Carbon::parse($log->created_at)->format('Y-m-d H:i') }}</td>
-                    <td class="px-3 py-1 text-[11px] whitespace-nowrap" x-data="editModalData('{{ $log->province ?? '' }}', '{{ $log->municipality ?? '' }}', '{{ $log->barangay ?? '' }}')">
+                    <td class="px-3 py-1 text-[11px]" x-data="editModalData('{{ $log->province ?? '' }}', '{{ $log->municipality ?? '' }}', '{{ $log->barangay ?? '' }}')">
                         <a href="{{ route('ctpl.show', $log->transaction_id) }}" class="text-[#58a6ff] hover:underline mr-1.5">View</a>
                         
                         <!-- Trigger Button -->
-                        <button @click="openModal()" type="button" class="text-[#2ea043] hover:underline bg-transparent border-0 p-0 mr-1.5 cursor-pointer">
+                        <button @click="openModal()" type="button" class="text-[#2ea043] hover:underline bg-transparent border-0 p-0 cursor-pointer">
                             Edit
-                        </button>
-
-                        <!-- Copy ISAP Button -->
-                        <button @click="copyRowForIsap($el.closest('tr'))" type="button" class="text-[#d29922] hover:underline bg-transparent border-0 p-0 cursor-pointer" title="Copy CTPL data for ISAP">
-                            ISAP
                         </button>
 
                         <!-- Modal Overlay -->
@@ -472,19 +467,22 @@ function editModalData(initialProvince, initialMunicipality, initialBarangay) {
         selectedBarangayId: '',
 
         init() {
-            // On-demand loading sa openModal() upang mabilis ang pag-load ng table
+            // Hindi na kailangan ng mabigat na logic dito para iwas lag
         },
 
+        // Dito natin ilalagay ang pag-match ng Province, Municipality, at Barangay kapag pinindot ang Edit
         async openModal() {
             this.openEditModal = true;
             
             if (!this.province) return;
 
+            // 1. Hanapin agad ang Province ID mula sa global provinces gamit ang pangalan
             const prov = this.provinces.find(p => p.province_name.toUpperCase().trim() === this.province.toUpperCase().trim());
             if (prov) {
                 this.selectedProvinceId = prov.id;
                 
                 try {
+                    // 2. I-fetch ang munisipalidad gamit ang nahanap na Province ID
                     let res = await fetch(`/api/municipalities/${prov.id}`);
                     this.municipalities = await res.json();
 
@@ -493,6 +491,7 @@ function editModalData(initialProvince, initialMunicipality, initialBarangay) {
                         if (mun) {
                             this.selectedMunicipalityId = mun.id;
 
+                            // 3. I-fetch ang barangays
                             let resMun = await fetch(`/api/barangays/${mun.id}`);
                             this.barangays = await resMun.json();
 
@@ -578,81 +577,6 @@ function logsData() {
             } else {
                 this.selectedLogs = Array.from(checkboxes).map(cb => cb.value);
             }
-        },
-
-        copyRowForIsap(row) {
-            if (!row) return;
-
-            const rawCoc = row.getAttribute('data-coc') || '';
-            const cocNo = rawCoc.startsWith('010') ? rawCoc : '010' + rawCoc;
-            const plateNo = row.getAttribute('data-plate') || 'None';
-            const mvFileNo = row.getAttribute('data-mvfile') || 'None';
-            const motorNo = row.getAttribute('data-motor') || 'None';
-            const chassisNo = row.getAttribute('data-chassis') || 'None';
-            const rawAssuredName = row.getAttribute('data-assured') || 'None';
-            const assuredName = rawAssuredName.replace(/[^a-zA-Z0-9\s]/g, '').trim();
-
-            const createdAtStr = row.getAttribute('data-created') || '';
-            const createdDate = new Date(createdAtStr);
-            const validDate = isNaN(createdDate.getTime()) ? new Date() : createdDate;
-            const inceDate = (validDate.getMonth() + 1) + '/' + validDate.getDate() + '/' + validDate.getFullYear();
-
-            const expDateObj = new Date(validDate);
-            expDateObj.setFullYear(expDateObj.getFullYear() + 1);
-            const expiDate = (expDateObj.getMonth() + 1) + '/' + expDateObj.getDate() + '/' + expDateObj.getFullYear();
-
-            const rawMvType = (row.getAttribute('data-mvtype') || '').trim().toUpperCase();
-            let mvType = 'HB';
-            switch (rawMvType) {
-                case 'MC': mvType = 'M'; break;
-                case 'MTC': mvType = 'MS'; break;
-                case 'CAR':
-                case 'PASSENGER CAR':
-                case 'COUPE':
-                case 'HATCHBACK':
-                case 'SEDAN': mvType = 'C'; break;
-                case 'SUV': mvType = 'SV'; break;
-                case 'UTILITY VEHICLE': mvType = 'UV'; break;
-                case 'TRICYCLE': mvType = 'TC'; break;
-                case 'TRUCK': mvType = 'TK'; break;
-                case 'TRAILER': mvType = 'TL'; break;
-                default: mvType = rawMvType || 'HB';
-            }
-
-            let premType = '10';
-            switch (mvType) {
-                case 'C':
-                case 'SV':
-                case 'UV':
-                    premType = '1';
-                    break;
-                case 'M':
-                case 'MS':
-                case 'TC':
-                case 'TL':
-                    premType = '7';
-                    break;
-                case 'TK':
-                    premType = '3';
-                    break;
-            }
-
-            const payload = {
-                coc_no: cocNo,
-                plate_no: plateNo,
-                mv_file: mvFileNo,
-                engine_no: motorNo,
-                chassis_no: chassisNo,
-                ince_date: inceDate,
-                expi_date: expiDate,
-                mv_type: mvType,
-                prem_type: premType,
-                assured: assuredName
-            };
-
-            navigator.clipboard.writeText(JSON.stringify(payload))
-                .then(() => alert(`Nakopya na ang data para sa COC ${cocNo} para sa ISAP!`))
-                .catch(() => alert('Hindi makopya sa clipboard. Siguraduhing naka-allow ang clipboard permission.'));
         },
 
         async performSearch() {

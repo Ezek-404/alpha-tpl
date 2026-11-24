@@ -39,9 +39,9 @@
                             class="w-full bg-[#0d1117] text-[#f0f6fc] border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#58a6ff] uppercase">
                     </div>
 
-                    <button type="button" @click="executeSearch()" 
-                            class="bg-[#21262d] hover:bg-[#30363d] text-[#f0f6fc] border border-[#30363d] px-4 py-2 rounded-lg text-xs font-semibold transition">
-                        Search
+                    <button type="button" @click="executeSearch()" :disabled="isSearching"
+                            class="bg-[#21262d] hover:bg-[#30363d] disabled:opacity-50 text-[#f0f6fc] border border-[#30363d] px-4 py-2 rounded-lg text-xs font-semibold transition">
+                        <span x-text="isSearching ? 'Searching...' : 'Search'"></span>
                     </button>
                 </div>
 
@@ -69,7 +69,7 @@
             </div>
 
             <!-- Form Submission -->
-            <form action="/ctpl-issuance" method="POST" @submit="window.removeEventListener('beforeunload', null)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <form action="/ctpl-issuance" method="POST" @submit="isSubmitting = true" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 @csrf
 
                 <!-- COLUMN 1: Assured Details -->
@@ -103,10 +103,13 @@
 
                     <!-- Municipality / City Dropdown -->
                     <div>
-                        <label class="block text-xs text-gray-400 mb-1 font-medium">Municipality / City</label>
-                        <select x-model="selectedMunicipalityId" @change="handleMunicipalityChange()" :disabled="!selectedProvinceId"
+                        <label class="block text-xs text-gray-400 mb-1 font-medium">
+                            Municipality / City
+                            <span x-show="loadingMunicipalities" class="text-[10px] text-yellow-500 ml-1">(Loading...)</span>
+                        </label>
+                        <select x-model="selectedMunicipalityId" @change="handleMunicipalityChange()" :disabled="!selectedProvinceId || loadingMunicipalities"
                             class="w-full bg-[#0d1117] text-[#f0f6fc] border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#58a6ff] cursor-pointer disabled:opacity-50" required>
-                            <option value="">Select Municipality...</option>
+                            <option value="" x-text="loadingMunicipalities ? 'Loading municipalities...' : 'Select Municipality...'"></option>
                             <template x-for="mun in municipalities" :key="mun.id">
                                 <option :value="mun.id" x-text="mun.municipality_name"></option>
                             </template>
@@ -116,10 +119,13 @@
 
                     <!-- Barangay Dropdown -->
                     <div>
-                        <label class="block text-xs text-gray-400 mb-1 font-medium">Barangay</label>
-                        <select x-model="selectedBarangayId" @change="handleBarangayChange()" :disabled="!selectedMunicipalityId"
+                        <label class="block text-xs text-gray-400 mb-1 font-medium">
+                            Barangay
+                            <span x-show="loadingBarangays" class="text-[10px] text-yellow-500 ml-1">(Loading...)</span>
+                        </label>
+                        <select x-model="selectedBarangayId" @change="handleBarangayChange()" :disabled="!selectedMunicipalityId || loadingBarangays"
                             class="w-full bg-[#0d1117] text-[#f0f6fc] border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#58a6ff] cursor-pointer disabled:opacity-50" required>
-                            <option value="">Select Barangay...</option>
+                            <option value="" x-text="loadingBarangays ? 'Loading barangays...' : 'Select Barangay...'"></option>
                             <option value="-">-</option>
                             <template x-for="brgy in barangays" :key="brgy.id">
                                 <option :value="brgy.id" x-text="brgy.barangay_name"></option>
@@ -272,11 +278,11 @@
                         </div>
 
                         <div>
-                            <button type="submit" :disabled="!isFormValid()"
+                            <button type="submit" :disabled="!isFormValid() || isSubmitting"
                                     class="w-full py-2 rounded-lg text-xs font-semibold transition shadow-md text-white
                                         disabled:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed
                                         bg-[#238636] hover:bg-[#2ea043]">
-                                Issue CTPL Policy
+                                <span x-text="isSubmitting ? 'Issuing Policy...' : 'Issue CTPL Policy'"></span>
                             </button>
                         </div>
                     </div>
@@ -291,6 +297,7 @@ window.dbProvinces = @json($provinces ?? []);
 
 function issuanceData() {
     return {
+        isSubmitting: false,
         assured_name: '',
         address: '',
         
@@ -298,15 +305,60 @@ function issuanceData() {
         municipalities: [],
         barangays: [],
         
-        // Mga Text Variables para sa Database
+        // In-memory cache para hindi paulit-ulit ang API fetch
+        munCache: {},
+        brgyCache: {},
+        loadingMunicipalities: false,
+        loadingBarangays: false,
+        
         province: '',
         municipality: '',
         barangay: '',
         
-        // Pansamantalang IDs para sa dropdown selection at cascading fetch
         selectedProvinceId: '',
         selectedMunicipalityId: '',
         selectedBarangayId: '',
+
+        // AbortControllers para kanselahin ang nakabinbing request kapag may bago
+        searchController: null,
+        cocController: null,
+        policyController: null,
+
+        async fetchMunicipalities(provinceId) {
+            if (!provinceId) return [];
+            if (this.munCache[provinceId]) return this.munCache[provinceId];
+
+            this.loadingMunicipalities = true;
+            try {
+                const res = await fetch(`/api/municipalities/${encodeURIComponent(provinceId)}`);
+                const data = await res.json();
+                this.munCache[provinceId] = data;
+                return data;
+            } catch (err) {
+                console.error('Error fetching municipalities:', err);
+                return [];
+            } finally {
+                this.loadingMunicipalities = false;
+            }
+        },
+
+        async fetchBarangays(municipalityId) {
+            if (!municipalityId) return [];
+            if (this.brgyCache[municipalityId]) return this.brgyCache[municipalityId];
+
+            this.loadingBarangays = true;
+            try {
+                const res = await fetch(`/api/barangays/${encodeURIComponent(municipalityId)}`);
+                const data = await res.json();
+                this.brgyCache[municipalityId] = data;
+                return data;
+            } catch (err) {
+                console.error('Error fetching barangays:', err);
+                return [];
+            } finally {
+                this.loadingBarangays = false;
+            }
+        },
 
         async handleProvinceChange() {
             this.selectedMunicipalityId = '';
@@ -320,13 +372,7 @@ function issuanceData() {
             this.province = prov ? prov.province_name : '';
 
             if (!this.selectedProvinceId) return;
-
-            try {
-                let res = await fetch(`/api/municipalities/${this.selectedProvinceId}`);
-                this.municipalities = await res.json();
-            } catch (err) {
-                console.error('Error fetching municipalities:', err);
-            }
+            this.municipalities = await this.fetchMunicipalities(this.selectedProvinceId);
         },
 
         async handleMunicipalityChange() {
@@ -338,13 +384,7 @@ function issuanceData() {
             this.municipality = mun ? mun.municipality_name : '';
 
             if (!this.selectedMunicipalityId) return;
-
-            try {
-                let res = await fetch(`/api/barangays/${this.selectedMunicipalityId}`);
-                this.barangays = await res.json();
-            } catch (err) {
-                console.error('Error fetching barangays:', err);
-            }
+            this.barangays = await this.fetchBarangays(this.selectedMunicipalityId);
         },
 
         handleBarangayChange() {
@@ -421,6 +461,7 @@ function issuanceData() {
         },
 
         resetForm() {
+            this.isSubmitting = false;
             this.assured_name = '';
             this.address = '';
             this.province = '';
@@ -457,6 +498,7 @@ function issuanceData() {
         },
 
         hasUnsavedChanges() {
+            if (this.isSubmitting) return false;
             return this.assured_name.trim() !== '' ||
                    this.address.trim() !== '' ||
                    this.province !== '' ||
@@ -493,38 +535,43 @@ function issuanceData() {
         filterNumbers(field) {
             this[field] = this[field].replace(/[^0-9]/g, '');
             
-            if(field === 'coc_no') {
+            if (field === 'coc_no') {
                 this.isCocVerified = false;
                 this.cocError = '';
-                if(this.coc_no.length === 8) {
+                if (this.coc_no.length === 8) {
                     this.checkCocAvailability();
                 }
             }
 
-            if(field === 'policy_no') {
+            if (field === 'policy_no') {
                 this.isPolicyVerified = false;
                 this.policyError = '';
                 
                 clearTimeout(this.policyTimeout);
-                if(this.policy_no.trim() !== '') {
+                if (this.policy_no.trim() !== '') {
                     this.policyTimeout = setTimeout(() => {
                         this.checkPolicyUniqueness();
-                    }, 500);
+                    }, 400);
                 }
             }
         },
 
         checkCocAvailability() {
-            if(this.coc_no.length !== 8 || !this.vehicleType) return;
+            if (this.coc_no.length !== 8 || !this.vehicleType) return;
             
+            if (this.cocController) this.cocController.abort();
+            this.cocController = new AbortController();
+
             this.cocValidating = true;
             this.cocError = '';
             
-            fetch(`/api/validate-coc?coc_no=${this.coc_no}&classification=${this.vehicleType}`)
+            fetch(`/api/validate-coc?coc_no=${encodeURIComponent(this.coc_no)}&classification=${encodeURIComponent(this.vehicleType)}`, {
+                signal: this.cocController.signal
+            })
                 .then(res => res.json())
                 .then(data => {
                     this.cocValidating = false;
-                    if(data.valid) {
+                    if (data.valid) {
                         this.isCocVerified = true;
                         this.cocError = '';
                     } else {
@@ -532,23 +579,29 @@ function issuanceData() {
                         this.cocError = data.message;
                     }
                 })
-                .catch(() => {
+                .catch(err => {
+                    if (err.name === 'AbortError') return;
                     this.cocValidating = false;
                     this.cocError = 'Error connecting to validation server.';
                 });
         },
 
         checkPolicyUniqueness() {
-            if(this.policy_no.trim() === '') return;
+            if (this.policy_no.trim() === '') return;
+
+            if (this.policyController) this.policyController.abort();
+            this.policyController = new AbortController();
             
             this.policyValidating = true;
             this.policyError = '';
             
-            fetch(`/api/validate-policy?policy_no=${this.policy_no}`)
+            fetch(`/api/validate-policy?policy_no=${encodeURIComponent(this.policy_no)}`, {
+                signal: this.policyController.signal
+            })
                 .then(res => res.json())
                 .then(data => {
                     this.policyValidating = false;
-                    if(data.valid) {
+                    if (data.valid) {
                         this.isPolicyVerified = true;
                         this.policyError = '';
                     } else {
@@ -556,7 +609,8 @@ function issuanceData() {
                         this.policyError = data.message;
                     }
                 })
-                .catch(() => {
+                .catch(err => {
+                    if (err.name === 'AbortError') return;
                     this.policyValidating = false;
                     this.policyError = 'Error connecting to validation server.';
                 });
@@ -564,21 +618,26 @@ function issuanceData() {
 
         executeSearch() {
             let val = this.searchValue.trim();
-            if(!val) {
+            if (!val) {
                 this.searchError = 'Please enter a value to search.';
                 return;
             }
+
+            if (this.searchController) this.searchController.abort();
+            this.searchController = new AbortController();
 
             this.isSearching = true;
             this.searchError = '';
             this.searchResults = [];
 
-            fetch(`/api/search-vehicle?type=${this.searchType}&value=${val}`)
+            fetch(`/api/search-vehicle?type=${encodeURIComponent(this.searchType)}&value=${encodeURIComponent(val)}`, {
+                signal: this.searchController.signal
+            })
                 .then(res => res.json())
                 .then(res => {
                     this.isSearching = false;
-                    if(res.success && Array.isArray(res.data)) {
-                        if(res.data.length === 0) {
+                    if (res.success && Array.isArray(res.data)) {
+                        if (res.data.length === 0) {
                             this.searchError = 'No vehicle found.';
                         } else {
                             this.searchResults = res.data;
@@ -587,88 +646,17 @@ function issuanceData() {
                         this.searchError = 'No vehicle found.';
                     }
                 })
-                .catch(() => {
+                .catch(err => {
+                    if (err.name === 'AbortError') return;
                     this.isSearching = false;
                     this.searchError = 'Error connecting to search server.';
                 });
         },
 
         async selectVehicle(d) {
+            // I-fill agad ang lahat ng non-location fields nang hindi naghihintay sa API
             this.assured_name  = d.assured || '';
             this.address       = d.address || '';
-            
-            // Reset location states
-            this.selectedProvinceId = '';
-            this.selectedMunicipalityId = '';
-            this.selectedBarangayId = '';
-            this.province = '';
-            this.municipality = '';
-            this.barangay = '';
-            this.municipalities = [];
-            this.barangays = [];
-
-            // Auto-select Province, Municipality, at Barangay gamit ang STRING NAMES o IDs
-            if (d.province || d.province_id) {
-                // 1. Hanapin ang Province base sa ID o Pangalan
-                let prov = null;
-                if (d.province_id) {
-                    prov = this.provinces.find(p => p.id == d.province_id);
-                } else if (d.province) {
-                    prov = this.provinces.find(p => p.province_name.toUpperCase() === d.province.trim().toUpperCase());
-                }
-
-                if (prov) {
-                    this.selectedProvinceId = prov.id;
-                    this.province = prov.province_name;
-
-                    try {
-                        // Fetch Municipalities para sa napiling Province
-                        let resProv = await fetch(`/api/municipalities/${prov.id}`);
-                        this.municipalities = await resProv.json();
-
-                        // 2. Hanapin ang Municipality base sa ID o Pangalan
-                        if (d.municipality || d.municipality_id) {
-                            let mun = null;
-                            if (d.municipality_id) {
-                                mun = this.municipalities.find(m => m.id == d.municipality_id);
-                            } else if (d.municipality) {
-                                mun = this.municipalities.find(m => m.municipality_name.toUpperCase() === d.municipality.trim().toUpperCase());
-                            }
-
-                            if (mun) {
-                                this.selectedMunicipalityId = mun.id;
-                                this.municipality = mun.municipality_name;
-
-                                // Fetch Barangays para sa napiling Municipality
-                                let resMun = await fetch(`/api/barangays/${mun.id}`);
-                                this.barangays = await resMun.json();
-
-                                // 3. Hanapin ang Barangay base sa ID, Pangalan, o Dash (-)
-                                let targetBarangay = (d.barangay || '').trim();
-                                if (targetBarangay === '-') {
-                                    this.selectedBarangayId = '-';
-                                    this.barangay = '-';
-                                } else if (d.barangay_id) {
-                                    const brgy = this.barangays.find(b => b.id == d.barangay_id);
-                                    if (brgy) {
-                                        this.selectedBarangayId = brgy.id;
-                                        this.barangay = brgy.barangay_name;
-                                    }
-                                } else if (targetBarangay) {
-                                    const brgy = this.barangays.find(b => b.barangay_name.toUpperCase() === targetBarangay.toUpperCase());
-                                    if (brgy) {
-                                        this.selectedBarangayId = brgy.id;
-                                        this.barangay = brgy.barangay_name;
-                                    }
-                                }
-                            }
-                        }
-                    } catch (err) {
-                        console.error('Error auto-selecting location:', err);
-                    }
-                }
-            }
-
             this.denomination  = d.denomination ? d.denomination.toUpperCase() : '';
             this.year_model    = d.year_model || '';
             this.make          = d.make || '';
@@ -691,13 +679,68 @@ function issuanceData() {
             this.searchResults = [];
             this.searchValue = '';
 
+            // Reset location states
+            this.selectedProvinceId = '';
+            this.selectedMunicipalityId = '';
+            this.selectedBarangayId = '';
+            this.province = '';
+            this.municipality = '';
+            this.barangay = '';
+            this.municipalities = [];
+            this.barangays = [];
+
+            // Gamitin ang cached fetch para mabilis ang location cascade
+            if (d.province || d.province_id) {
+                let prov = d.province_id
+                    ? this.provinces.find(p => p.id == d.province_id)
+                    : this.provinces.find(p => p.province_name.toUpperCase() === d.province.trim().toUpperCase());
+
+                if (prov) {
+                    this.selectedProvinceId = prov.id;
+                    this.province = prov.province_name;
+                    this.municipalities = await this.fetchMunicipalities(prov.id);
+
+                    if (d.municipality || d.municipality_id) {
+                        let mun = d.municipality_id
+                            ? this.municipalities.find(m => m.id == d.municipality_id)
+                            : this.municipalities.find(m => m.municipality_name.toUpperCase() === d.municipality.trim().toUpperCase());
+
+                        if (mun) {
+                            this.selectedMunicipalityId = mun.id;
+                            this.municipality = mun.municipality_name;
+
+                            let targetBarangay = (d.barangay || '').trim();
+                            if (targetBarangay === '-') {
+                                this.selectedBarangayId = '-';
+                                this.barangay = '-';
+                            } else {
+                                this.barangays = await this.fetchBarangays(mun.id);
+                                if (d.barangay_id) {
+                                    const brgy = this.barangays.find(b => b.id == d.barangay_id);
+                                    if (brgy) {
+                                        this.selectedBarangayId = brgy.id;
+                                        this.barangay = brgy.barangay_name;
+                                    }
+                                } else if (targetBarangay) {
+                                    const brgy = this.barangays.find(b => b.barangay_name.toUpperCase() === targetBarangay.toUpperCase());
+                                    if (brgy) {
+                                        this.selectedBarangayId = brgy.id;
+                                        this.barangay = brgy.barangay_name;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             setTimeout(() => {
                 const cocField = document.getElementById('coc_number_input');
                 if (cocField) {
                     cocField.disabled = false;
                     cocField.focus();
                 }
-            }, 100);
+            }, 50);
         },
 
         isSection1And2Valid() {

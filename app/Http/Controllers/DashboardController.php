@@ -2,35 +2,84 @@
 
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    /**
-     * I-display ang Dashboard kasama ang mga COC Statistics.
-     */
     public function index(): View
     {
-        // Kunin ang bilang ng Available at Used kada COC Type
-        $cocStats = DB::table('coc_table')
-            ->select('coc_type', 'coc_status', DB::raw('count(*) as total'))
-            ->groupBy('coc_type', 'coc_status')
+        $types = ['MC', 'PC', 'TC', 'CV'];
+
+        // Sa database mo:
+        // coc_type = MC, PC, TC, CV
+        // class    = ISAP, OICP
+        $rows = DB::table('coc_table')
+            ->select('coc_type', 'class', 'coc_status', DB::raw('COUNT(*) as total'))
+            ->groupBy('coc_type', 'class', 'coc_status')
             ->get();
 
-        // I-initialize ang array para sa mga uri (MC, PC, TC, CV)
-        $types = ['MC', 'PC', 'TC', 'CV'];
+        // Overall per vehicle type (MC, PC, TC, CV)
         $data = [];
+
+        // Breakdown per provider (ISAP at OICP) -> per vehicle type (MC, PC, TC, CV)
+        $breakdown = [
+            'ISAP' => [],
+            'OICP' => [],
+        ];
 
         foreach ($types as $type) {
             $data[$type] = [
-                'available' => $cocStats->where('coc_type', $type)->where('coc_status', 'Available')->first()->total ?? 0,
-                'used'      => $cocStats->where('coc_type', $type)->where('coc_status', 'Used')->first()->total ?? 0,
+                'available' => 0,
+                'used'      => 0,
             ];
+
+            foreach (['ISAP', 'OICP'] as $provider) {
+                $breakdown[$provider][$type] = [
+                    'available' => 0,
+                    'used'      => 0,
+                ];
+            }
         }
 
-        // Ibalik ang view kasama ang malinis na data array
-        return view('dashboard', compact('data'));
+        foreach ($rows as $row) {
+            $type     = strtoupper(trim((string) ($row->coc_type ?? '')));
+            $provider = strtoupper(trim((string) ($row->class ?? '')));
+            $status   = strtolower(trim((string) ($row->coc_status ?? '')));
+            $total    = (int) ($row->total ?? 0);
+
+            if (!in_array($type, $types, true)) {
+                continue;
+            }
+
+            if ($status === 'available') {
+                $data[$type]['available'] += $total;
+                if (isset($breakdown[$provider][$type])) {
+                    $breakdown[$provider][$type]['available'] += $total;
+                }
+            } elseif ($status === 'used') {
+                $data[$type]['used'] += $total;
+                if (isset($breakdown[$provider][$type])) {
+                    $breakdown[$provider][$type]['used'] += $total;
+                }
+            }
+        }
+
+        $isapAvailableTotal = array_sum(array_column($breakdown['ISAP'], 'available'));
+        $oicpAvailableTotal = array_sum(array_column($breakdown['OICP'], 'available'));
+
+        $todayTransactionsCount = DB::table('ctpl_issuances')
+            ->whereDate('created_at', Carbon::today())
+            ->count();
+
+        return view('dashboard', compact(
+            'data',
+            'breakdown',
+            'isapAvailableTotal',
+            'oicpAvailableTotal',
+            'todayTransactionsCount'
+        ));
     }
 }
