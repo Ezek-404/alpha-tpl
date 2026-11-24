@@ -1,14 +1,29 @@
 <x-app-layout>
-    <div class="py-6 bg-[#0d1117] min-h-screen">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            
-            <!-- Page Header -->
-            <div class="mb-4">
-                <h1 class="text-xl sm:text-2xl font-bold text-[#f0f6fc]">COC Management</h1>
-            </div>
+    <div class="min-h-screen w-full uppercase"
+         style="background-color: #ffffff; padding-top: 2rem; padding-bottom: 2.5rem; padding-left: 1.5rem; padding-right: 1.5rem; width: 100%;">
+        <div class="w-full" style="width: 100%;">
 
-            <!-- Tinatawag ang custom Blade components para sa table grid -->
-            <x-coc-table :cocs="$cocs" :search="$search" />
+            <!-- MAIN SINGLE-CARD CONTAINER (FULL WIDTH) -->
+            <div class="rounded-md shadow-sm w-full"
+                 style="background-color: #ffffff; border: 2px solid #94a3b8; width: 100%;">
+
+                <!-- MAIN CARD HEADER -->
+                <div class="flex items-center justify-between gap-4"
+                     style="padding: 1.1rem 1.65rem; background-color: #f8fafc; border-bottom: 2px solid #94a3b8;">
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #15803d;"></span>
+                        <h1 class="text-sm font-extrabold tracking-wider uppercase" style="color: #14532d; line-height: 1.2;">
+                            COC MANAGEMENT
+                        </h1>
+                    </div>
+                </div>
+
+                <!-- MAIN CARD BODY -->
+                <div style="padding: 1.65rem;">
+                    <x-coc-table :cocs="$cocs" :search="$search" />
+                </div>
+
+            </div>
 
         </div>
     </div>

@@ -1,205 +1,255 @@
 @props(['cocs', 'search'])
 
 <!-- Binalot natin sa Alpine.js state x-data para sa open/close ng modal -->
-<div x-data="{ openAddModal: false, openDeleteModal: false }">
+<div x-data="{ openAddModal: false, openDeleteModal: false }" class="uppercase">
 
     @if (session('success'))
-        <div id="flash-success-alert" class="mb-4 p-3 bg-[#238636]/10 border border-[#238636]/40 text-[#3fb950] rounded-lg text-xs flex justify-between items-center transition duration-150">
+        <div id="flash-success-alert"
+             class="rounded flex justify-between items-center text-xs font-bold tracking-wider uppercase"
+             style="margin-bottom: 1.25rem; padding: 0.75rem 1rem; background-color: #f0fdf4; border: 1.5px solid #86efac; color: #14532d;">
             <div class="flex items-center gap-2">
                 <!-- Green Check Icon -->
-                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg class="w-4 h-4 shrink-0" style="color: #15803d;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span>{{ session('success') }}</span>
+                <span>{{ strtoupper(session('success')) }}</span>
             </div>
             <!-- Close Button para sa Banner -->
-            <button onclick="document.getElementById('flash-success-alert').remove()" class="text-gray-400 hover:text-white text-sm font-bold ml-2">&times;</button>
+            <button type="button"
+                    onclick="document.getElementById('flash-success-alert').remove()"
+                    style="color: #14532d; margin-left: 0.75rem;"
+                    class="text-base font-extrabold leading-none">&times;</button>
         </div>
     @endif
 
     @if ($errors->has('delete_error'))
-        <div id="flash-error-alert" class="mb-4 p-3 bg-[#da3633]/10 border border-[#da3633]/40 text-[#f85149] rounded-lg text-xs flex justify-between items-center transition duration-150">
+        <div id="flash-error-alert"
+             class="rounded flex justify-between items-center text-xs font-bold tracking-wider uppercase"
+             style="margin-bottom: 1.25rem; padding: 0.75rem 1rem; background-color: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;">
             <div class="flex items-center gap-2">
                 <!-- Warning Icon -->
-                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg class="w-4 h-4 shrink-0" style="color: #b91c1c;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
-                <span>{{ $errors->first('delete_error') }}</span>
+                <span>{{ strtoupper($errors->first('delete_error')) }}</span>
             </div>
-            <button onclick="document.getElementById('flash-error-alert').remove()" class="text-gray-400 hover:text-white text-sm font-bold ml-2">&times;</button>
+            <button type="button"
+                    onclick="document.getElementById('flash-error-alert').remove()"
+                    style="color: #991b1b; margin-left: 0.75rem;"
+                    class="text-base font-extrabold leading-none">&times;</button>
         </div>
     @endif
-    
+
     <!-- Top Actions: Search Input Area at Buttons -->
-    <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 mb-4">
-        <div class="w-full sm:w-80">
-            <div class="relative">
-                <input 
-                    type="text" 
-                    name="search_input"
-                    value="{{ $search }}"
-                    placeholder="Search COC number, type, class, or status..." 
-                    class="w-full bg-[#0d1117] text-[#f0f6fc] placeholder-gray-500 border border-[#30363d] rounded-lg px-4 py-1.5 text-xs focus:outline-none focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff]"
-                >
-            </div>
+    <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4" style="margin-bottom: 1.25rem;">
+        <div class="w-full sm:w-96">
+            <input
+                type="text"
+                name="search_input"
+                value="{{ $search }}"
+                placeholder="SEARCH COC NUMBER, TYPE, CLASS, OR STATUS..."
+                class="w-full rounded text-xs font-semibold tracking-wider uppercase focus:outline-none"
+                style="background-color: #ffffff; color: #14532d; border: 1.5px solid #64748b; padding: 0.55rem 0.9rem;">
         </div>
-        
-        <div class="flex items-center gap-2 w-full sm:w-auto">
+
+        <div class="flex items-center w-full sm:w-auto" style="gap: 0.75rem;">
             <!-- Pagpindot dito, magiging TRUE ang state para bumukas ang Modal -->
-            <button @click="openAddModal = true" class="w-full sm:w-auto bg-[#238636] hover:bg-[#2ea043] text-white px-4 py-1.5 rounded-lg text-xs font-semibold shadow transition duration-150">
-                Add COC Series
+            <button type="button"
+                    @click="openAddModal = true"
+                    class="w-full sm:w-auto rounded text-xs font-extrabold tracking-wider uppercase whitespace-nowrap transition duration-150"
+                    style="background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; padding: 0.55rem 1.1rem;">
+                ADD COC SERIES
             </button>
-            <button @click="openDeleteModal = true" class="bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg text-xs px-4 py-2 transition">
-                Delete Series
+            <button type="button"
+                    @click="openDeleteModal = true"
+                    class="w-full sm:w-auto rounded text-xs font-extrabold tracking-wider uppercase whitespace-nowrap transition duration-150"
+                    style="background-color: #b91c1c; color: #ffffff; border: 1.5px solid #991b1b; padding: 0.55rem 1.1rem;">
+                DELETE SERIES
             </button>
         </div>
     </div>
 
-    <!-- Responsive Table Wrapper -->
-    <div class="bg-[#161b22] border border-[#30363d] rounded-xl shadow-lg overflow-hidden">
+    <!-- Responsive Table Card Wrapper -->
+    <div class="rounded-md overflow-hidden" style="background-color: #ffffff; border: 2px solid #64748b;">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse min-w-[700px]">
                 <thead>
-                    <tr class="border-b border-[#30363d] bg-[#161b22]">
-                        <th class="px-6 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">ID</th>
-                        <th class="px-6 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">COC Number</th>
-                        <th class="px-6 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Vehicle Type</th>
-                        <th class="px-6 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Class</th>
-                        <th class="px-6 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Status</th>
-                        <th class="px-6 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Created At</th>
+                    <tr style="background-color: #f8fafc; border-bottom: 2px solid #94a3b8;">
+                        <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">ID</th>
+                        <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">COC NUMBER</th>
+                        <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">VEHICLE TYPE</th>
+                        <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">CLASS</th>
+                        <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">STATUS</th>
+                        <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">CREATED AT</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-[#30363d]">
+                <tbody>
                     @forelse($cocs as $coc)
-                    <tr class="hover:bg-[#21262d]/50 transition duration-150">
-                        <td class="px-6 py-1 text-xs text-gray-500">{{ $coc->coc_id }}</td>
-                        <td class="px-6 py-1 text-xs font-medium text-[#f0f6fc]">{{ $coc->coc_no }}</td>
-                        <td class="px-6 py-1 text-xs text-gray-300">{{ $coc->coc_type }}</td>
-                        <td class="px-6 py-1 text-xs text-gray-300 font-medium">{{ $coc->class ?? 'ISAP' }}</td>
-                        <td class="px-6 py-1 text-xs">
+                    <tr style="background-color: #ffffff; border-bottom: 1.5px solid #e2e8f0;">
+                        <td class="text-xs font-bold tracking-wide" style="color: #4b5563; padding: 0.65rem 1.25rem;">
+                            {{ $coc->coc_id }}
+                        </td>
+                        <td class="text-xs font-extrabold tracking-wide" style="color: #14532d; padding: 0.65rem 1.25rem;">
+                            {{ strtoupper($coc->coc_no) }}
+                        </td>
+                        <td class="text-xs font-bold tracking-wide" style="color: #1f2937; padding: 0.65rem 1.25rem;">
+                            {{ strtoupper($coc->coc_type) }}
+                        </td>
+                        <td class="text-xs font-extrabold tracking-wide" style="color: #15803d; padding: 0.65rem 1.25rem;">
+                            {{ strtoupper($coc->class ?? 'ISAP') }}
+                        </td>
+                        <td class="text-xs" style="padding: 0.65rem 1.25rem;">
                             @if(strtolower($coc->coc_status) === 'available')
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#238636]/10 text-[#3fb950] border border-[#238636]/20">
-                                    Available
+                                <span class="inline-flex items-center rounded text-[11px] font-extrabold tracking-wider uppercase"
+                                      style="background-color: #f0fdf4; color: #15803d; border: 1.5px solid #86efac; padding: 0.2rem 0.6rem;">
+                                    AVAILABLE
                                 </span>
                             @else
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#da3633]/10 text-[#f85149] border border-[#da3633]/20">
-                                    {{ $coc->coc_status }}
+                                <span class="inline-flex items-center rounded text-[11px] font-extrabold tracking-wider uppercase"
+                                      style="background-color: #fef2f2; color: #b91c1c; border: 1.5px solid #fca5a5; padding: 0.2rem 0.6rem;">
+                                    {{ strtoupper($coc->coc_status) }}
                                 </span>
                             @endif
                         </td>
-                        <td class="px-6 py-1 text-xs text-gray-400">{{ $coc->created_at }}</td>
+                        <td class="text-xs font-semibold tracking-wide" style="color: #374151; padding: 0.65rem 1.25rem;">
+                            {{ strtoupper($coc->created_at) }}
+                        </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" class="px-6 py-6 text-center text-xs text-gray-400">
-                            No COC records found.
+                        <td colspan="6" class="text-center text-xs font-bold tracking-wider uppercase" style="color: #4b5563; padding: 2rem 1.25rem;">
+                            NO COC RECORDS FOUND.
                         </td>
                     </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        
+
         <!-- Pagination Section -->
-        <div class="px-6 py-2 border-t border-[#30363d] bg-[#0d1117] custom-pagination-container">
+        <div class="custom-pagination-container"
+             style="padding: 0.85rem 1.25rem; background-color: #f8fafc; border-top: 2px solid #94a3b8;">
             {{ $cocs->links() }}
         </div>
     </div>
 
     <!-- ================= MODAL COMPONENT (ADD COC SERIES) ================= -->
-    <div 
-        x-show="openAddModal" 
+    <div
+        x-show="openAddModal"
         x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="opacity-0 scale-95"
         x-transition:enter-end="opacity-100 scale-100"
         x-transition:leave="transition ease-in duration-150"
         x-transition:leave-start="opacity-100 scale-100"
         x-transition:leave-end="opacity-0 scale-95"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-        style="display: none;"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 uppercase"
+        style="display: none; background-color: rgba(15, 23, 42, 0.55);"
     >
         <!-- Modal Backdrop click close -->
         <div class="absolute inset-0" @click="openAddModal = false"></div>
 
         <!-- Modal Content Box -->
-        <div class="relative w-full max-w-md bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl overflow-hidden p-6 z-10 text-[#f0f6fc]">
-    
+        <div class="relative w-full max-w-md rounded-md shadow-xl overflow-hidden z-10"
+             style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.5rem; color: #14532d;">
+
             <!-- Header -->
-            <div class="flex justify-between items-center mb-4 border-b border-[#30363d] pb-2">
-                <h3 class="text-sm font-semibold text-[#f0f6fc]">Create New COC Series</h3>
-                <button @click="openAddModal = false" class="text-gray-500 hover:text-white transition text-lg">&times;</button>
+            <div class="flex justify-between items-center"
+                 style="margin-bottom: 1.15rem; padding-bottom: 0.75rem; border-bottom: 2px solid #cbd5e1;">
+                <h3 class="text-sm font-extrabold tracking-wider uppercase" style="color: #14532d;">CREATE NEW COC SERIES</h3>
+                <button type="button"
+                        @click="openAddModal = false"
+                        style="color: #374151;"
+                        class="text-xl font-bold leading-none">&times;</button>
             </div>
 
             <!-- Form Block -->
             <form action="/coc-management" method="POST" id="addCocForm" onsubmit="return validateCocSeries(event)">
                 @csrf
-                
+
                 <!-- Dropdown Select para sa COC Type -->
-                <div class="mb-3">
-                    <label class="block text-xs text-gray-400 mb-1 font-medium">COC Type</label>
-                    <select name="coc_type" id="coc_type" required onchange="resetAvailability()" class="w-full bg-[#0d1117] text-[#f0f6fc] border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#58a6ff]">
-                        <option value="" disabled selected>Select Vehicle Type...</option>
-                        <option value="MC">Motorcycle (MC)</option>
-                        <option value="PC">Private Car (PC)</option>
-                        <option value="TC">Tricycle (TC)</option>
-                        <option value="CV">Commercial Vehicle (CV)</option>
+                <div style="margin-bottom: 0.9rem;">
+                    <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">COC TYPE</label>
+                    <select name="coc_type" id="coc_type" required onchange="resetAvailability()"
+                            class="w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                            style="background-color: #ffffff; color: #14532d; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;">
+                        <option value="" disabled selected>SELECT VEHICLE TYPE...</option>
+                        <option value="MC">MOTORCYCLE (MC)</option>
+                        <option value="PC">PRIVATE CAR (PC)</option>
+                        <option value="TC">TRICYCLE (TC)</option>
+                        <option value="CV">COMMERCIAL VEHICLE (CV)</option>
                     </select>
                 </div>
 
                 <!-- Dropdown Select para sa Class (ISAP / OICP) -->
-                <div class="mb-4">
-                    <label class="block text-xs text-gray-400 mb-1 font-medium">Class</label>
-                    <select name="class" id="coc_class" required onchange="resetAvailability()" class="w-full bg-[#0d1117] text-[#f0f6fc] border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#58a6ff]">
-                        <option value="" disabled selected>Select Class</option>
+                <div style="margin-bottom: 1rem;">
+                    <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">CLASS</label>
+                    <select name="class" id="coc_class" required onchange="resetAvailability()"
+                            class="w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                            style="background-color: #ffffff; color: #14532d; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;">
+                        <option value="" disabled selected>SELECT CLASS</option>
                         <option value="ISAP">ISAP</option>
                         <option value="OICP">OICP</option>
                     </select>
                 </div>
 
                 <!-- Range Flex Input Fields -->
-                <div class="grid grid-cols-2 gap-4 mb-3">
+                <div class="grid grid-cols-2" style="gap: 1rem; margin-bottom: 0.9rem;">
                     <div>
-                        <label class="block text-xs text-gray-400 mb-1 font-medium">Series Start</label>
-                        <input 
-                            type="number" 
-                            name="series_start" 
+                        <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">SERIES START</label>
+                        <input
+                            type="number"
+                            name="series_start"
                             id="series_start"
-                            required 
-                            placeholder="e.g. 1812400"
+                            required
+                            placeholder="E.G. 1812400"
                             oninput="checkLiveSeriesRange(); resetAvailability();"
-                            class="w-full bg-[#0d1117] text-[#f0f6fc] border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#58a6ff]"
+                            class="w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                            style="background-color: #ffffff; color: #14532d; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;"
                         >
                     </div>
                     <div>
-                        <label class="block text-xs text-gray-400 mb-1 font-medium">Series End</label>
-                        <input 
-                            type="number" 
-                            name="series_end" 
+                        <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">SERIES END</label>
+                        <input
+                            type="number"
+                            name="series_end"
                             id="series_end"
-                            required 
-                            placeholder="e.g. 1812499"
+                            required
+                            placeholder="E.G. 1812499"
                             oninput="checkLiveSeriesRange(); resetAvailability();"
-                            class="w-full bg-[#0d1117] text-[#f0f6fc] border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#58a6ff]"
+                            class="w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                            style="background-color: #ffffff; color: #14532d; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;"
                         >
                     </div>
                 </div>
 
                 <!-- Dynamic Alert Block -->
-                <div id="validation-error" class="hidden mb-4 p-2.5 bg-[#da3633]/10 border border-[#da3633]/30 text-[#f85149] rounded-lg text-[11px] flex items-center gap-2">
-                    <span id="error-message">Ang Series Start ay hindi pwedeng mas malaki sa Series End.</span>
+                <div id="validation-error"
+                     class="hidden rounded text-xs font-bold tracking-wide uppercase"
+                     style="margin-bottom: 1rem; padding: 0.65rem 0.85rem; background-color: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;">
+                    <span id="error-message">ANG SERIES START AY HINDI PWEDENG MAS MALAKI SA SERIES END.</span>
                 </div>
-                
-                <div id="availability-success" class="hidden mb-4 p-2.5 bg-[#238636]/10 border border-[#238636]/30 text-[#3fb950] rounded-lg text-[11px] flex items-center gap-2">
-                    <span>Available ang series range na ito at pwedeng i-save.</span>
+
+                <div id="availability-success"
+                     class="hidden rounded text-xs font-bold tracking-wide uppercase"
+                     style="margin-bottom: 1rem; padding: 0.65rem 0.85rem; background-color: #f0fdf4; border: 1.5px solid #86efac; color: #14532d;">
+                    <span>AVAILABLE ANG SERIES RANGE NA ITO AT PWEDENG I-SAVE.</span>
                 </div>
 
                 <!-- Footer Action Buttons inside Modal -->
-                <div class="flex justify-end gap-2 border-t border-[#30363d] pt-3 mt-4">
-                    <button type="button" onclick="handleCheckAvailability()" class="bg-[#21262d] hover:bg-[#30363d] text-gray-300 px-4 py-1.5 rounded-lg text-xs font-semibold transition">
-                        Check Availability
+                <div class="flex justify-end"
+                     style="gap: 0.6rem; border-top: 2px solid #cbd5e1; padding-top: 0.9rem; margin-top: 1.15rem;">
+                    <button type="button"
+                            onclick="handleCheckAvailability()"
+                            class="rounded text-xs font-extrabold tracking-wider uppercase transition"
+                            style="background-color: #f8fafc; color: #14532d; border: 1.5px solid #64748b; padding: 0.5rem 0.95rem;">
+                        CHECK AVAILABILITY
                     </button>
-                    <button type="submit" id="submit-btn" disabled class="bg-[#238636] hover:bg-[#2ea043] text-white px-4 py-1.5 rounded-lg text-xs font-semibold transition opacity-50 cursor-not-allowed">
-                        Save Series
+                    <button type="submit"
+                            id="submit-btn"
+                            disabled
+                            class="rounded text-xs font-extrabold tracking-wider uppercase transition opacity-50 cursor-not-allowed"
+                            style="background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; padding: 0.5rem 0.95rem;">
+                        SAVE SERIES
                     </button>
                 </div>
             </form>
@@ -207,69 +257,89 @@
     </div>
 
     <!-- ================= MODAL COMPONENT (DELETE COC SERIES) ================= -->
-    <div x-show="openDeleteModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-        <div class="relative w-full max-w-md bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl overflow-hidden p-6 text-[#f0f6fc]">
-            
+    <div x-show="openDeleteModal"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 uppercase"
+         style="background-color: rgba(15, 23, 42, 0.55);">
+        <div class="relative w-full max-w-md rounded-md shadow-xl overflow-hidden z-10"
+             style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.5rem; color: #14532d;">
+
             <!-- Header -->
-            <div class="flex justify-between items-center mb-4 border-b border-[#30363d] pb-2">
-                <h3 class="text-sm font-semibold text-[#f85149] flex items-center gap-1.5">
+            <div class="flex justify-between items-center"
+                 style="margin-bottom: 1.15rem; padding-bottom: 0.75rem; border-bottom: 2px solid #cbd5e1;">
+                <h3 class="text-sm font-extrabold tracking-wider uppercase flex items-center gap-1.5" style="color: #b91c1c;">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
-                    Delete COC Series
+                    DELETE COC SERIES
                 </h3>
-                <button @click="openDeleteModal = false" class="text-gray-500 hover:text-white transition text-lg">&times;</button>
+                <button type="button"
+                        @click="openDeleteModal = false"
+                        style="color: #374151;"
+                        class="text-xl font-bold leading-none">&times;</button>
             </div>
 
             <!-- Form Block -->
             <form action="/coc-management/delete-series" method="POST" id="deleteCocForm" onsubmit="return validateDeleteRange(event)">
                 @csrf
                 @method('DELETE')
-                
-                <p class="text-[11px] text-gray-400 mb-4 bg-[#da3633]/10 p-2 border border-[#da3633]/20 rounded-lg">
-                    <strong>Paalala:</strong> Ang mga COC na may status na <strong>Available</strong> lamang sa loob ng ibibigay mong range ang permanenteng mabubura.
+
+                <p class="text-[11px] font-bold tracking-wide uppercase rounded"
+                   style="margin-bottom: 1rem; padding: 0.65rem 0.85rem; background-color: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;">
+                    <strong>PAALALA:</strong> ANG MGA COC NA MAY STATUS NA <strong>AVAILABLE</strong> LAMANG SA LOOB NG IBIBIGAY MONG RANGE ANG PERMANENTENG MABUBURA.
                 </p>
 
                 <!-- Range Fields -->
-                <div class="grid grid-cols-2 gap-4 mb-3">
+                <div class="grid grid-cols-2" style="gap: 1rem; margin-bottom: 0.9rem;">
                     <div>
-                        <label class="block text-xs text-gray-400 mb-1 font-medium">Series Start</label>
-                        <input 
-                            type="number" 
-                            name="delete_start" 
+                        <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">SERIES START</label>
+                        <input
+                            type="number"
+                            name="delete_start"
                             id="delete_start"
-                            required 
-                            placeholder="e.g. 18985001"
+                            required
+                            placeholder="E.G. 18985001"
                             oninput="checkDeleteLiveRange()"
-                            class="w-full bg-[#0d1117] text-[#f0f6fc] border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#f85149]"
+                            class="w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                            style="background-color: #ffffff; color: #14532d; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;"
                         >
                     </div>
                     <div>
-                        <label class="block text-xs text-gray-400 mb-1 font-medium">Series End</label>
-                        <input 
-                            type="number" 
-                            name="delete_end" 
+                        <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">SERIES END</label>
+                        <input
+                            type="number"
+                            name="delete_end"
                             id="delete_end"
-                            required 
-                            placeholder="e.g. 18985010"
+                            required
+                            placeholder="E.G. 18985010"
                             oninput="checkDeleteLiveRange()"
-                            class="w-full bg-[#0d1117] text-[#f0f6fc] border border-[#30363d] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#f85149]"
+                            class="w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                            style="background-color: #ffffff; color: #14532d; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;"
                         >
                     </div>
                 </div>
 
                 <!-- Warning Container -->
-                <div id="delete-validation-error" class="hidden mb-4 p-2.5 bg-[#da3633]/10 border border-[#da3633]/30 text-[#f85149] rounded-lg text-[11px]">
-                    <span id="delete-error-message">Ang Series Start ay hindi pwedeng mas malaki sa Series End.</span>
+                <div id="delete-validation-error"
+                     class="hidden rounded text-xs font-bold tracking-wide uppercase"
+                     style="margin-bottom: 1rem; padding: 0.65rem 0.85rem; background-color: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;">
+                    <span id="delete-error-message">ANG SERIES START AY HINDI PWEDENG MAS MALAKI SA SERIES END.</span>
                 </div>
 
                 <!-- Footer Buttons -->
-                <div class="flex justify-end gap-2 border-t border-[#30363d] pt-3 mt-4">
-                    <button type="button" @click="openDeleteModal = false" class="bg-[#21262d] hover:bg-[#30363d] text-gray-300 px-4 py-1.5 rounded-lg text-xs font-semibold transition">
-                        Cancel
+                <div class="flex justify-end"
+                     style="gap: 0.6rem; border-top: 2px solid #cbd5e1; padding-top: 0.9rem; margin-top: 1.15rem;">
+                    <button type="button"
+                            @click="openDeleteModal = false"
+                            class="rounded text-xs font-extrabold tracking-wider uppercase transition"
+                            style="background-color: #f8fafc; color: #374151; border: 1.5px solid #94a3b8; padding: 0.5rem 0.95rem;">
+                        CANCEL
                     </button>
-                    <button type="submit" id="delete-submit-btn" class="bg-[#da3633] hover:bg-[#f85149] text-white px-4 py-1.5 rounded-lg text-xs font-semibold transition">
-                        Confirm Delete
+                    <button type="submit"
+                            id="delete-submit-btn"
+                            class="rounded text-xs font-extrabold tracking-wider uppercase transition"
+                            style="background-color: #b91c1c; color: #ffffff; border: 1.5px solid #991b1b; padding: 0.5rem 0.95rem;">
+                        CONFIRM DELETE
                     </button>
                 </div>
             </form>
@@ -292,7 +362,7 @@
             const endVal = parseInt(endInput, 10);
 
             if (startVal > endVal) {
-                errorMsg.innerText = "Warning: Ang Series Start ay hindi pwedeng mas malaki sa Series End.";
+                errorMsg.innerText = "WARNING: ANG SERIES START AY HINDI PWEDENG MAS MALAKI SA SERIES END.";
                 errorDiv.classList.remove('hidden');
                 return false;
             }
@@ -304,7 +374,7 @@
     function resetAvailability() {
         isCheckedAndAvailable = false;
         document.getElementById('availability-success').classList.add('hidden');
-        
+
         const submitBtn = document.getElementById('submit-btn');
         submitBtn.disabled = true;
         submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
@@ -321,7 +391,7 @@
         const submitBtn = document.getElementById('submit-btn');
 
         if (!typeInput || !classInput || !startInput || !endInput) {
-            errorMsg.innerText = "Mangyaring punan ang COC Type, Class, Series Start, at Series End bago mag-check.";
+            errorMsg.innerText = "MANGYARING PUNAN ANG COC TYPE, CLASS, SERIES START, AT SERIES END BAGO MAG-CHECK.";
             errorDiv.classList.remove('hidden');
             return;
         }
@@ -347,7 +417,7 @@
         })
         .then(data => {
             if (!data.available) {
-                errorMsg.innerHTML = `<strong>Hindi Pwede:</strong> ${data.message}`;
+                errorMsg.innerHTML = `<strong>HINDI PWEDE:</strong> ${String(data.message || '').toUpperCase()}`;
                 errorDiv.classList.remove('hidden');
                 resetAvailability();
             } else {
@@ -359,7 +429,7 @@
         })
         .catch(err => {
             console.error(err);
-            errorMsg.innerText = "May naganap na error sa pag-check sa database.";
+            errorMsg.innerText = "MAY NAGANAP NA ERROR SA PAG-CHECK SA DATABASE.";
             errorDiv.classList.remove('hidden');
             resetAvailability();
         });
@@ -368,7 +438,7 @@
     function validateCocSeries(event) {
         if (!isCheckedAndAvailable) {
             event.preventDefault();
-            alert('Kailangan mo munang i-click ang Check Availability button.');
+            alert('KAILANGAN MO MUNANG I-CLICK ANG CHECK AVAILABILITY BUTTON.');
             return false;
         }
         return checkLiveSeriesRange();
@@ -386,7 +456,7 @@
             const endVal = parseInt(endInput, 10);
 
             if (startVal > endVal) {
-                errorMsg.innerText = "Warning: Ang Series Start ay hindi pwedeng mas malaki sa Series End sa pagbura.";
+                errorMsg.innerText = "WARNING: ANG SERIES START AY HINDI PWEDENG MAS MALAKI SA SERIES END SA PAGBURA.";
                 errorDiv.classList.remove('hidden');
                 submitBtn.disabled = true;
                 submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
@@ -404,7 +474,7 @@
             event.preventDefault();
             return false;
         }
-        return confirm('Sigurado ka ba na nais mong BURAHIN ang serye ng COC na ito? Hindi na ito mababawi kailanman.');
+        return confirm('SIGURADO KA BA NA NAIS MONG BURAHIN ANG SERYE NG COC NA ITO? HINDI NA ITO MABABAWI KAILANMAN.');
     }
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -431,36 +501,76 @@
     }
 
     .custom-pagination-container nav > div:last-child {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 1rem !important;
+        width: 100% !important;
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
         padding: 0 !important;
     }
 
+    .custom-pagination-container nav > div:last-child > div:first-child p {
+        font-size: 11px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.06em !important;
+        color: #14532d !important;
+        text-transform: uppercase !important;
+    }
+
+    .custom-pagination-container nav > div:last-child > div:first-child span.font-semibold,
+    .custom-pagination-container nav > div:last-child > div:first-child span.font-medium {
+        color: #15803d !important;
+        font-weight: 800 !important;
+    }
+
+    .custom-pagination-container nav > div:last-child > div:last-child > span,
+    .custom-pagination-container nav > div:last-child > div:last-child > div {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 0.35rem !important;
+        box-shadow: none !important;
+    }
+
     .custom-pagination-container nav button,
     .custom-pagination-container nav a,
-    .custom-pagination-container nav span {
-        background-color: transparent !important;
-        background: transparent !important;
-        border: none !important;
+    .custom-pagination-container nav span[aria-disabled="true"] span,
+    .custom-pagination-container nav span:not([aria-current="page"]):not([aria-disabled="true"]) > span {
+        background-color: #ffffff !important;
+        background: #ffffff !important;
+        border: 1.5px solid #94a3b8 !important;
         box-shadow: none !important;
-        font-size: 11px !important;      
-        padding: 2px 6px !important;      
-        color: #8b949e !important;        
-        border-radius: 0px !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        padding: 0.35rem 0.6rem !important;
+        margin: 0 !important;
+        color: #14532d !important;
+        font-weight: 700 !important;
+        border-radius: 0.25rem !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.04em !important;
     }
 
     .custom-pagination-container nav span[aria-current="page"] span,
-    .custom-pagination-container nav span[aria-current="page"] {
-        color: #58a6ff !important;        
-        font-weight: 700 !important;
-        background: transparent !important;
+    .custom-pagination-container nav span[aria-current="page"] > span {
+        color: #ffffff !important;
+        background-color: #15803d !important;
+        background: #15803d !important;
+        border: 1.5px solid #14532d !important;
+        font-weight: 800 !important;
+        padding: 0.35rem 0.65rem !important;
+        border-radius: 0.25rem !important;
     }
 
     .custom-pagination-container nav a:hover,
     .custom-pagination-container nav button:hover {
-        color: #58a6ff !important;
-        background: transparent !important;
+        color: #14532d !important;
+        background-color: #f0fdf4 !important;
+        background: #f0fdf4 !important;
+        border-color: #15803d !important;
     }
 
     .custom-pagination-container nav svg {
@@ -473,7 +583,7 @@
         -ms-overflow-style: none;
     }
 
-    html::-webkit-scrollbar, 
+    html::-webkit-scrollbar,
     body::-webkit-scrollbar {
         display: none;
     }

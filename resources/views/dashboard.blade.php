@@ -1,184 +1,234 @@
 <x-app-layout>
-    <div class="py-8 sm:py-12" style="padding-top: 2.5rem; padding-bottom: 2.5rem;">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    @php
+        $totalAllCoc = 0;
+        $totalAllAvailable = 0;
+        $totalAllUsed = 0;
+        foreach (['MC', 'PC', 'TC', 'CV'] as $cls) {
+            $avail = $data[$cls]['available'] ?? 0;
+            $used  = $data[$cls]['used'] ?? 0;
+            $totalAllAvailable += $avail;
+            $totalAllUsed += $used;
+            $totalAllCoc += ($avail + $used);
+        }
 
-            @php
-                $totalAllCoc = 0;
-                $totalAllAvailable = 0;
-                $totalAllUsed = 0;
-                foreach (['MC', 'PC', 'TC', 'CV'] as $cls) {
-                    $avail = $data[$cls]['available'] ?? 0;
-                    $used  = $data[$cls]['used'] ?? 0;
-                    $totalAllAvailable += $avail;
-                    $totalAllUsed += $used;
-                    $totalAllCoc += ($avail + $used);
-                }
+        $isapTotalAll = 0;
+        $isapTotalUsed = 0;
+        foreach (['MC', 'PC', 'TC', 'CV'] as $cls) {
+            $isapTotalAll  += ($breakdown['ISAP'][$cls]['available'] ?? 0) + ($breakdown['ISAP'][$cls]['used'] ?? 0);
+            $isapTotalUsed += ($breakdown['ISAP'][$cls]['used'] ?? 0);
+        }
 
-                $isapTotalAll = 0;
-                $isapTotalUsed = 0;
-                foreach (['MC', 'PC', 'TC', 'CV'] as $cls) {
-                    $isapTotalAll  += ($breakdown['ISAP'][$cls]['available'] ?? 0) + ($breakdown['ISAP'][$cls]['used'] ?? 0);
-                    $isapTotalUsed += ($breakdown['ISAP'][$cls]['used'] ?? 0);
-                }
+        $oicpTotalAll = 0;
+        $oicpTotalUsed = 0;
+        foreach (['MC', 'PC', 'TC', 'CV'] as $cls) {
+            $oicpTotalAll  += ($breakdown['OICP'][$cls]['available'] ?? 0) + ($breakdown['OICP'][$cls]['used'] ?? 0);
+            $oicpTotalUsed += ($breakdown['OICP'][$cls]['used'] ?? 0);
+        }
+    @endphp
 
-                $oicpTotalAll = 0;
-                $oicpTotalUsed = 0;
-                foreach (['MC', 'PC', 'TC', 'CV'] as $cls) {
-                    $oicpTotalAll  += ($breakdown['OICP'][$cls]['available'] ?? 0) + ($breakdown['OICP'][$cls]['used'] ?? 0);
-                    $oicpTotalUsed += ($breakdown['OICP'][$cls]['used'] ?? 0);
-                }
-            @endphp
+    <div class="min-h-screen w-full uppercase"
+         style="background-color: #ffffff; padding-top: 2rem; padding-bottom: 2.5rem; padding-left: 1.5rem; padding-right: 1.5rem; width: 100%;">
+        <div class="w-full" style="width: 100%;">
 
-            <!-- 3 COLUMNS: TOTAL COC, ISAP, AT OICP -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6" style="gap: 1.5rem;">
+            <!-- MAIN SINGLE-CARD CONTAINER (FULL WIDTH) -->
+            <div class="rounded-md shadow-sm w-full" style="background-color: #ffffff; border: 2px solid #94a3b8; width: 100%;">
 
-                <!-- COLUMN 1: TOTAL COC -->
-                <div class="bg-[#161b22] border border-[#30363d] rounded-xl p-6 shadow-lg transition duration-200 hover:border-[#484f58]" style="padding: 1.5rem;">
-                    <div class="flex items-start justify-between gap-3 pb-4 border-b border-[#30363d]" style="margin-bottom: 1.25rem; padding-bottom: 1rem;">
-                        <div>
-                            <h3 class="text-lg font-bold text-[#f0f6fc] tracking-tight">Total COC</h3>
-                            <p class="text-xs font-medium text-[#8b949e] mt-1">
-                                <span class="text-[#3fb950] font-semibold">{{ number_format($totalAllAvailable) }}</span> Available
-                                <span class="mx-1 text-[#484f58]">·</span>
-                                <span class="text-[#f85149] font-semibold">{{ number_format($totalAllUsed) }}</span> Used
-                            </p>
-                        </div>
-                        <span class="text-xs font-semibold px-3 py-1 rounded-md bg-[#21262d] text-[#f0f6fc] border border-[#30363d] whitespace-nowrap">
-                            {{ number_format($totalAllCoc) }} Total
-                        </span>
+                <!-- MAIN CARD HEADER -->
+                <div class="flex items-center justify-between gap-4"
+                     style="padding: 1.1rem 1.65rem; background-color: #f8fafc; border-bottom: 2px solid #94a3b8;">
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #15803d;"></span>
+                        <h2 class="text-sm font-extrabold tracking-wider uppercase" style="color: #14532d; line-height: 1.2;">
+                            DASHBOARD OVERVIEW
+                        </h2>
                     </div>
-
-                    <div class="grid grid-cols-2 gap-4" style="gap: 1rem;">
-                        @foreach(['MC', 'PC', 'TC', 'CV'] as $cls)
-                            <div class="bg-[#0d1117] border border-[#30363d] rounded-lg p-4" style="padding: 1rem;">
-                                <div class="flex items-center justify-between" style="margin-bottom: 0.75rem;">
-                                    <span class="text-sm font-bold text-[#f0f6fc]">{{ $cls }}</span>
-                                    <span class="text-xs font-semibold text-[#8b949e]">
-                                        {{ number_format(($data[$cls]['available'] ?? 0) + ($data[$cls]['used'] ?? 0)) }}
-                                    </span>
-                                </div>
-                                <div class="flex items-center justify-between bg-[#238636]/10 px-3 py-2 rounded-md border border-[#238636]/30" style="margin-bottom: 0.625rem;">
-                                    <span class="text-xs font-medium text-[#8b949e]">Avail</span>
-                                    <span class="text-sm font-extrabold text-[#3fb950]">
-                                        {{ number_format($data[$cls]['available'] ?? 0) }}
-                                    </span>
-                                </div>
-                                <div class="flex items-center justify-between bg-[#da3633]/10 px-3 py-2 rounded-md border border-[#da3633]/30">
-                                    <span class="text-xs font-medium text-[#8b949e]">Used</span>
-                                    <span class="text-sm font-extrabold text-[#f85149]">
-                                        {{ number_format($data[$cls]['used'] ?? 0) }}
-                                    </span>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-
-                <!-- COLUMN 2: ISAP (GAYA NG TOTAL COC) -->
-                <div class="bg-[#161b22] border border-[#30363d] rounded-xl p-6 shadow-lg transition duration-200 hover:border-[#484f58]" style="padding: 1.5rem;">
-                    <div class="flex items-start justify-between gap-3 pb-4 border-b border-[#30363d]" style="margin-bottom: 1.25rem; padding-bottom: 1rem;">
-                        <div>
-                            <h3 class="text-lg font-bold text-[#f0f6fc] tracking-tight">ISAP</h3>
-                            <p class="text-xs font-medium text-[#8b949e] mt-1">
-                                <span class="text-[#3fb950] font-semibold">{{ number_format($isapAvailableTotal ?? 0) }}</span> Available
-                                <span class="mx-1 text-[#484f58]">·</span>
-                                <span class="text-[#f85149] font-semibold">{{ number_format($isapTotalUsed) }}</span> Used
-                            </p>
-                        </div>
-                        <span class="text-xs font-semibold px-3 py-1 rounded-md bg-[#21262d] text-[#f0f6fc] border border-[#30363d] whitespace-nowrap">
-                            {{ number_format($isapTotalAll) }} Total
-                        </span>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-4" style="gap: 1rem;">
-                        @foreach(['MC', 'PC', 'TC', 'CV'] as $cls)
-                            @php
-                                $isapClassAvail = $breakdown['ISAP'][$cls]['available'] ?? 0;
-                                $isapClassUsed  = $breakdown['ISAP'][$cls]['used'] ?? 0;
-                            @endphp
-                            <div class="bg-[#0d1117] border border-[#30363d] rounded-lg p-4" style="padding: 1rem;">
-                                <div class="flex items-center justify-between" style="margin-bottom: 0.75rem;">
-                                    <span class="text-sm font-bold text-[#f0f6fc]">{{ $cls }}</span>
-                                    <span class="text-xs font-semibold text-[#8b949e]">
-                                        {{ number_format($isapClassAvail + $isapClassUsed) }}
-                                    </span>
-                                </div>
-                                <div class="flex items-center justify-between bg-[#238636]/10 px-3 py-2 rounded-md border border-[#238636]/30" style="margin-bottom: 0.625rem;">
-                                    <span class="text-xs font-medium text-[#8b949e]">Avail</span>
-                                    <span class="text-sm font-extrabold text-[#3fb950]">
-                                        {{ number_format($isapClassAvail) }}
-                                    </span>
-                                </div>
-                                <div class="flex items-center justify-between bg-[#da3633]/10 px-3 py-2 rounded-md border border-[#da3633]/30">
-                                    <span class="text-xs font-medium text-[#8b949e]">Used</span>
-                                    <span class="text-sm font-extrabold text-[#f85149]">
-                                        {{ number_format($isapClassUsed) }}
-                                    </span>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-
-                <!-- COLUMN 3: OICP (GAYA NG TOTAL COC) -->
-                <div class="bg-[#161b22] border border-[#30363d] rounded-xl p-6 shadow-lg transition duration-200 hover:border-[#484f58]" style="padding: 1.5rem;">
-                    <div class="flex items-start justify-between gap-3 pb-4 border-b border-[#30363d]" style="margin-bottom: 1.25rem; padding-bottom: 1rem;">
-                        <div>
-                            <h3 class="text-lg font-bold text-[#f0f6fc] tracking-tight">OICP</h3>
-                            <p class="text-xs font-medium text-[#8b949e] mt-1">
-                                <span class="text-[#3fb950] font-semibold">{{ number_format($oicpAvailableTotal ?? 0) }}</span> Available
-                                <span class="mx-1 text-[#484f58]">·</span>
-                                <span class="text-[#f85149] font-semibold">{{ number_format($oicpTotalUsed) }}</span> Used
-                            </p>
-                        </div>
-                        <span class="text-xs font-semibold px-3 py-1 rounded-md bg-[#21262d] text-[#f0f6fc] border border-[#30363d] whitespace-nowrap">
-                            {{ number_format($oicpTotalAll) }} Total
-                        </span>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-4" style="gap: 1rem;">
-                        @foreach(['MC', 'PC', 'TC', 'CV'] as $cls)
-                            @php
-                                $oicpClassAvail = $breakdown['OICP'][$cls]['available'] ?? 0;
-                                $oicpClassUsed  = $breakdown['OICP'][$cls]['used'] ?? 0;
-                            @endphp
-                            <div class="bg-[#0d1117] border border-[#30363d] rounded-lg p-4" style="padding: 1rem;">
-                                <div class="flex items-center justify-between" style="margin-bottom: 0.75rem;">
-                                    <span class="text-sm font-bold text-[#f0f6fc]">{{ $cls }}</span>
-                                    <span class="text-xs font-semibold text-[#8b949e]">
-                                        {{ number_format($oicpClassAvail + $oicpClassUsed) }}
-                                    </span>
-                                </div>
-                                <div class="flex items-center justify-between bg-[#238636]/10 px-3 py-2 rounded-md border border-[#238636]/30" style="margin-bottom: 0.625rem;">
-                                    <span class="text-xs font-medium text-[#8b949e]">Avail</span>
-                                    <span class="text-sm font-extrabold text-[#3fb950]">
-                                        {{ number_format($oicpClassAvail) }}
-                                    </span>
-                                </div>
-                                <div class="flex items-center justify-between bg-[#da3633]/10 px-3 py-2 rounded-md border border-[#da3633]/30">
-                                    <span class="text-xs font-medium text-[#8b949e]">Used</span>
-                                    <span class="text-sm font-extrabold text-[#f85149]">
-                                        {{ number_format($oicpClassUsed) }}
-                                    </span>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- TODAY'S TRANSACTIONS CARD -->
-            <div class="bg-[#161b22] border border-[#30363d] rounded-xl p-6 shadow-lg transition duration-200 hover:border-[#484f58]" style="margin-top: 1.5rem; padding: 1.5rem;">
-                <div class="flex items-center justify-between gap-4" style="margin-bottom: 0.5rem;">
-                    <h3 class="text-lg font-bold text-[#f0f6fc] tracking-tight">Today's Transactions</h3>
-                    <span class="text-xs font-semibold px-3 py-1 rounded-md bg-[#21262d] text-[#f0f6fc] border border-[#30363d]">
-                        {{ \Carbon\Carbon::today()->format('M d, Y') }}
+                    <span class="text-xs font-extrabold px-3 py-1 rounded uppercase tracking-wider"
+                          style="background-color: #dcfce7; color: #14532d; border: 1.5px solid #86efac;">
+                        {{ strtoupper(\Carbon\Carbon::today()->format('M d, Y')) }}
                     </span>
                 </div>
-                <p class="text-3xl font-extrabold text-[#3fb950] tracking-tight">
-                    {{ number_format($todayTransactionsCount ?? 0) }}
-                </p>
+
+                <!-- MAIN CARD BODY -->
+                <div style="padding: 1.65rem;">
+
+                    <!-- 3 COLUMNS: TOTAL COC, ISAP, AT OICP -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3" style="gap: 1.5rem;">
+
+                        <!-- COLUMN 1: TOTAL COC -->
+                        <div class="rounded-md" style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem;">
+                            <div class="flex items-start justify-between gap-3"
+                                 style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 2px solid #cbd5e1;">
+                                <div>
+                                    <h3 class="text-base font-extrabold tracking-wider uppercase" style="color: #14532d; line-height: 1.2;">
+                                        TOTAL COC
+                                    </h3>
+                                    <p class="text-xs font-semibold tracking-wider uppercase" style="color: #4b5563; margin-top: 0.45rem; line-height: 1.4;">
+                                        <span class="font-extrabold" style="color: #15803d;">{{ number_format($totalAllAvailable) }}</span> AVAILABLE
+                                        <span style="margin: 0 0.35rem; color: #9ca3af;">·</span>
+                                        <span class="font-extrabold" style="color: #b91c1c;">{{ number_format($totalAllUsed) }}</span> USED
+                                    </p>
+                                </div>
+                                <span class="text-xs font-extrabold px-3 py-1 rounded whitespace-nowrap tracking-wider uppercase"
+                                      style="background-color: #dcfce7; color: #14532d; border: 1.5px solid #86efac;">
+                                    {{ number_format($totalAllCoc) }} TOTAL
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-2" style="gap: 1rem;">
+                                @foreach(['MC', 'PC', 'TC', 'CV'] as $cls)
+                                    <div class="rounded" style="background-color: #ffffff; border: 1.5px solid #94a3b8; padding: 0.95rem;">
+                                        <div class="flex items-center justify-between"
+                                             style="margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1.5px solid #e2e8f0;">
+                                            <span class="text-xs font-extrabold tracking-wider uppercase" style="color: #14532d;">{{ $cls }}</span>
+                                            <span class="text-xs font-bold tracking-wider" style="color: #374151;">
+                                                {{ number_format(($data[$cls]['available'] ?? 0) + ($data[$cls]['used'] ?? 0)) }}
+                                            </span>
+                                        </div>
+
+                                        <div class="rounded" style="background-color: #f0fdf4; border: 1.5px solid #86efac; padding: 0.55rem 0.7rem; margin-bottom: 0.6rem;">
+                                            <div class="text-[10px] font-bold tracking-widest uppercase" style="color: #166534; line-height: 1.2;">AVAILABLE</div>
+                                            <div class="text-base font-extrabold tracking-wide" style="color: #15803d; margin-top: 0.2rem; line-height: 1.25;">
+                                                {{ number_format($data[$cls]['available'] ?? 0) }}
+                                            </div>
+                                        </div>
+
+                                        <div class="rounded" style="background-color: #fef2f2; border: 1.5px solid #fca5a5; padding: 0.55rem 0.7rem;">
+                                            <div class="text-[10px] font-bold tracking-widest uppercase" style="color: #991b1b; line-height: 1.2;">USED</div>
+                                            <div class="text-base font-extrabold tracking-wide" style="color: #b91c1c; margin-top: 0.2rem; line-height: 1.25;">
+                                                {{ number_format($data[$cls]['used'] ?? 0) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <!-- COLUMN 2: ISAP -->
+                        <div class="rounded-md" style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem;">
+                            <div class="flex items-start justify-between gap-3"
+                                 style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 2px solid #cbd5e1;">
+                                <div>
+                                    <h3 class="text-base font-extrabold tracking-wider uppercase" style="color: #14532d; line-height: 1.2;">
+                                        ISAP
+                                    </h3>
+                                    <p class="text-xs font-semibold tracking-wider uppercase" style="color: #4b5563; margin-top: 0.45rem; line-height: 1.4;">
+                                        <span class="font-extrabold" style="color: #15803d;">{{ number_format($isapAvailableTotal ?? 0) }}</span> AVAILABLE
+                                        <span style="margin: 0 0.35rem; color: #9ca3af;">·</span>
+                                        <span class="font-extrabold" style="color: #b91c1c;">{{ number_format($isapTotalUsed) }}</span> USED
+                                    </p>
+                                </div>
+                                <span class="text-xs font-extrabold px-3 py-1 rounded whitespace-nowrap tracking-wider uppercase"
+                                      style="background-color: #dcfce7; color: #14532d; border: 1.5px solid #86efac;">
+                                    {{ number_format($isapTotalAll) }} TOTAL
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-2" style="gap: 1rem;">
+                                @foreach(['MC', 'PC', 'TC', 'CV'] as $cls)
+                                    @php
+                                        $isapClassAvail = $breakdown['ISAP'][$cls]['available'] ?? 0;
+                                        $isapClassUsed  = $breakdown['ISAP'][$cls]['used'] ?? 0;
+                                    @endphp
+                                    <div class="rounded" style="background-color: #ffffff; border: 1.5px solid #94a3b8; padding: 0.95rem;">
+                                        <div class="flex items-center justify-between"
+                                             style="margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1.5px solid #e2e8f0;">
+                                            <span class="text-xs font-extrabold tracking-wider uppercase" style="color: #14532d;">{{ $cls }}</span>
+                                            <span class="text-xs font-bold tracking-wider" style="color: #374151;">
+                                                {{ number_format($isapClassAvail + $isapClassUsed) }}
+                                            </span>
+                                        </div>
+
+                                        <div class="rounded" style="background-color: #f0fdf4; border: 1.5px solid #86efac; padding: 0.55rem 0.7rem; margin-bottom: 0.6rem;">
+                                            <div class="text-[10px] font-bold tracking-widest uppercase" style="color: #166534; line-height: 1.2;">AVAILABLE</div>
+                                            <div class="text-base font-extrabold tracking-wide" style="color: #15803d; margin-top: 0.2rem; line-height: 1.25;">
+                                                {{ number_format($isapClassAvail) }}
+                                            </div>
+                                        </div>
+
+                                        <div class="rounded" style="background-color: #fef2f2; border: 1.5px solid #fca5a5; padding: 0.55rem 0.7rem;">
+                                            <div class="text-[10px] font-bold tracking-widest uppercase" style="color: #991b1b; line-height: 1.2;">USED</div>
+                                            <div class="text-base font-extrabold tracking-wide" style="color: #b91c1c; margin-top: 0.2rem; line-height: 1.25;">
+                                                {{ number_format($isapClassUsed) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <!-- COLUMN 3: OICP -->
+                        <div class="rounded-md" style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem;">
+                            <div class="flex items-start justify-between gap-3"
+                                 style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 2px solid #cbd5e1;">
+                                <div>
+                                    <h3 class="text-base font-extrabold tracking-wider uppercase" style="color: #14532d; line-height: 1.2;">
+                                        OICP
+                                    </h3>
+                                    <p class="text-xs font-semibold tracking-wider uppercase" style="color: #4b5563; margin-top: 0.45rem; line-height: 1.4;">
+                                        <span class="font-extrabold" style="color: #15803d;">{{ number_format($oicpAvailableTotal ?? 0) }}</span> AVAILABLE
+                                        <span style="margin: 0 0.35rem; color: #9ca3af;">·</span>
+                                        <span class="font-extrabold" style="color: #b91c1c;">{{ number_format($oicpTotalUsed) }}</span> USED
+                                    </p>
+                                </div>
+                                <span class="text-xs font-extrabold px-3 py-1 rounded whitespace-nowrap tracking-wider uppercase"
+                                      style="background-color: #dcfce7; color: #14532d; border: 1.5px solid #86efac;">
+                                    {{ number_format($oicpTotalAll) }} TOTAL
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-2" style="gap: 1rem;">
+                                @foreach(['MC', 'PC', 'TC', 'CV'] as $cls)
+                                    @php
+                                        $oicpClassAvail = $breakdown['OICP'][$cls]['available'] ?? 0;
+                                        $oicpClassUsed  = $breakdown['OICP'][$cls]['used'] ?? 0;
+                                    @endphp
+                                    <div class="rounded" style="background-color: #ffffff; border: 1.5px solid #94a3b8; padding: 0.95rem;">
+                                        <div class="flex items-center justify-between"
+                                             style="margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1.5px solid #e2e8f0;">
+                                            <span class="text-xs font-extrabold tracking-wider uppercase" style="color: #14532d;">{{ $cls }}</span>
+                                            <span class="text-xs font-bold tracking-wider" style="color: #374151;">
+                                                {{ number_format($oicpClassAvail + $oicpClassUsed) }}
+                                            </span>
+                                        </div>
+
+                                        <div class="rounded" style="background-color: #f0fdf4; border: 1.5px solid #86efac; padding: 0.55rem 0.7rem; margin-bottom: 0.6rem;">
+                                            <div class="text-[10px] font-bold tracking-widest uppercase" style="color: #166534; line-height: 1.2;">AVAILABLE</div>
+                                            <div class="text-base font-extrabold tracking-wide" style="color: #15803d; margin-top: 0.2rem; line-height: 1.25;">
+                                                {{ number_format($oicpClassAvail) }}
+                                            </div>
+                                        </div>
+
+                                        <div class="rounded" style="background-color: #fef2f2; border: 1.5px solid #fca5a5; padding: 0.55rem 0.7rem;">
+                                            <div class="text-[10px] font-bold tracking-widest uppercase" style="color: #991b1b; line-height: 1.2;">USED</div>
+                                            <div class="text-base font-extrabold tracking-wide" style="color: #b91c1c; margin-top: 0.2rem; line-height: 1.25;">
+                                                {{ number_format($oicpClassUsed) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- TODAY'S TRANSACTIONS SECTION -->
+                    <div class="rounded-md"
+                         style="margin-top: 1.65rem; padding: 1.25rem 1.4rem; background-color: #f8fafc; border: 2px solid #64748b;">
+                        <div class="flex items-center justify-between gap-4" style="margin-bottom: 0.45rem;">
+                            <h3 class="text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; line-height: 1.2;">
+                                TODAY'S TRANSACTIONS
+                            </h3>
+                            <span class="text-xs font-extrabold px-3 py-1 rounded uppercase tracking-wider"
+                                  style="background-color: #dcfce7; color: #14532d; border: 1.5px solid #86efac;">
+                                {{ strtoupper(\Carbon\Carbon::today()->format('M d, Y')) }}
+                            </span>
+                        </div>
+                        <p class="text-3xl font-extrabold tracking-wide uppercase" style="color: #15803d; line-height: 1.15;">
+                            {{ number_format($todayTransactionsCount ?? 0) }}
+                        </p>
+                    </div>
+
+                </div>
             </div>
 
         </div>
