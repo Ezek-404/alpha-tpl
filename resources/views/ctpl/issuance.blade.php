@@ -39,6 +39,46 @@
          x-data="issuanceData()">
         <div class="w-full" style="width: 100%;">
 
+            <!-- SUCCESS / CONFIRMATION BANNER -->
+            @if (session('success') || session('status'))
+                <div id="ctpl-success-banner"
+                     class="rounded-md w-full flex items-center justify-between gap-4"
+                     style="background-color: #f0fdf4; border: 2px solid #15803d; color: #15803d; padding: 0.95rem 1.35rem; margin-bottom: 1.25rem;">
+                    <div class="flex items-center gap-2.5 text-xs font-extrabold tracking-wider uppercase">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background-color: #15803d;"></span>
+                        <span>{{ session('success') ?? session('status') }}</span>
+                    </div>
+                    <button type="button"
+                            onclick="document.getElementById('ctpl-success-banner').remove()"
+                            class="text-xs font-extrabold uppercase px-2.5 py-1 rounded cursor-pointer"
+                            style="background-color: #ffffff; color: #15803d; border: 1.5px solid #86efac;">
+                        CLOSE
+                    </button>
+                </div>
+            @endif
+
+            <!-- ERROR / VALIDATION BANNER -->
+            @if (session('error') || $errors->any())
+                <div id="ctpl-error-banner"
+                     class="rounded-md w-full flex items-start justify-between gap-4"
+                     style="background-color: #fef2f2; border: 2px solid #dc2626; color: #991b1b; padding: 0.95rem 1.35rem; margin-bottom: 1.25rem;">
+                    <div class="text-xs font-bold tracking-wider uppercase space-y-1">
+                        @if (session('error'))
+                            <div>{{ session('error') }}</div>
+                        @endif
+                        @foreach ($errors->all() as $error)
+                            <div>• {{ $error }}</div>
+                        @endforeach
+                    </div>
+                    <button type="button"
+                            onclick="document.getElementById('ctpl-error-banner').remove()"
+                            class="text-xs font-extrabold uppercase px-2.5 py-1 rounded cursor-pointer shrink-0"
+                            style="background-color: #ffffff; color: #991b1b; border: 1.5px solid #fca5a5;">
+                        CLOSE
+                    </button>
+                </div>
+            @endif
+
             <!-- MAIN SINGLE-CARD CONTAINER (FULL WIDTH) -->
             <div class="rounded-md shadow-xs w-full"
                  style="background-color: #ffffff; border: 2px solid #cbd5e1; width: 100%;">
@@ -133,7 +173,12 @@
                     </div>
 
                     <!-- Form Submission -->
-                    <form action="/ctpl-issuance" method="POST" @submit="isSubmitting = true" class="grid grid-cols-1 lg:grid-cols-12 items-start" style="gap: 1.5rem;">
+                    <form x-ref="issuanceForm"
+                        action="/ctpl-issuance"
+                        method="POST"
+                        @submit.prevent="openConfirmModal()"
+                        class="grid grid-cols-1 lg:grid-cols-12 items-start"
+                        style="gap: 1.5rem;">
                         @csrf
 
                         <!-- COLUMN 1: Assured Details -->
@@ -209,72 +254,118 @@
                         </div>
 
                         <!-- COLUMN 2: Vehicle Specification -->
-                        <div class="lg:col-span-5 rounded-md min-h-[460px]"
-                             style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem; display: flex; flex-direction: column; gap: 1rem;">
-                            <h3 class="text-xs font-extrabold tracking-wider uppercase"
-                                style="color: #15803d; border-bottom: 1.5px solid #94a3b8; padding-bottom: 0.65rem; line-height: 1.2;">
-                                2. VEHICLE SPECIFICATION
-                            </h3>
+                        <div class="lg:col-span-5 rounded-md min-h-[460px] transition-all duration-200"
+                             :style="!isSection1Valid()
+                                 ? 'background-color: #f1f5f9; border: 2px solid #64748b; padding: 1.35rem; display: flex; flex-direction: column; gap: 1rem; cursor: not-allowed;'
+                                 : 'background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem; display: flex; flex-direction: column; gap: 1rem;'">
+                            <div class="flex items-center justify-between"
+                                 style="border-bottom: 1.5px solid #94a3b8; padding-bottom: 0.65rem;">
+                                <h3 class="text-xs font-extrabold tracking-wider uppercase"
+                                    style="color: #15803d; line-height: 1.2;">
+                                    2. VEHICLE SPECIFICATION
+                                </h3>
+                                <span x-show="!isSection1Valid()"
+                                      class="text-[10px] font-extrabold tracking-wider uppercase rounded"
+                                      style="background-color: #e2e8f0; color: #475569; padding: 0.2rem 0.5rem;">
+                                    COMPLETE SECTION 1 FIRST
+                                </span>
+                            </div>
 
                             <div class="grid grid-cols-2" style="gap: 1rem;">
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">YEAR MODEL</label>
-                                    <input type="number" name="year_model" x-model="year_model" min="1900" max="2100" required placeholder="E.G. 2026"
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;">
+                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">YEAR MODEL</label>
+                                    <input type="number" name="year_model" x-model="year_model" min="1900" max="2100"
+                                           :disabled="!isSection1Valid()" required placeholder="E.G. 2026"
+                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           :style="!isSection1Valid()
+                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">MAKE</label>
-                                    <input type="text" name="make" x-model="make" maxlength="50" required placeholder="TOYOTA"
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;">
+                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">MAKE</label>
+                                    <input type="text" name="make" x-model="make" maxlength="50"
+                                           :disabled="!isSection1Valid()" required placeholder="TOYOTA"
+                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           :style="!isSection1Valid()
+                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">SERIES</label>
-                                    <input type="text" name="series" x-model="series" maxlength="50" required placeholder="VIOS"
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;">
+                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">SERIES</label>
+                                    <input type="text" name="series" x-model="series" maxlength="50"
+                                           :disabled="!isSection1Valid()" required placeholder="VIOS"
+                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           :style="!isSection1Valid()
+                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">COLOR</label>
-                                    <input type="text" name="color" x-model="color" maxlength="50" required placeholder="BLACK"
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;">
+                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">COLOR</label>
+                                    <input type="text" name="color" x-model="color" maxlength="50"
+                                           :disabled="!isSection1Valid()" required placeholder="BLACK"
+                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           :style="!isSection1Valid()
+                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-2" style="gap: 1rem;">
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">MV FILE</label>
-                                    <input type="text" autocomplete="off" name="mv_file" x-model="mv_file" maxlength="15" required placeholder="MV FILE NO."
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;">
+                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">MV FILE</label>
+                                    <input type="text" autocomplete="off" name="mv_file" x-model="mv_file" maxlength="15"
+                                           :disabled="!isSection1Valid()" required placeholder="MV FILE NO."
+                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           :style="!isSection1Valid()
+                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">PLATE NUMBER</label>
-                                    <input type="text" autocomplete="off" name="plate_no" x-model="plate_no" maxlength="7" required placeholder="PLATE NO."
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;">
+                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">PLATE NUMBER</label>
+                                    <input type="text" autocomplete="off" name="plate_no" x-model="plate_no" maxlength="7"
+                                           :disabled="!isSection1Valid()" required placeholder="PLATE NO."
+                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           :style="!isSection1Valid()
+                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">CHASSIS NUMBER</label>
-                                    <input type="text" autocomplete="off" name="chassis_no" x-model="chassis_no" maxlength="30" required placeholder="CHASSIS NO."
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;">
+                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">CHASSIS NUMBER</label>
+                                    <input type="text" autocomplete="off" name="chassis_no" x-model="chassis_no" maxlength="30"
+                                           :disabled="!isSection1Valid()" required placeholder="CHASSIS NO."
+                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           :style="!isSection1Valid()
+                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">ENGINE NUMBER</label>
-                                    <input type="text" autocomplete="off" name="engine_no" x-model="engine_no" maxlength="30" required placeholder="ENGINE NO."
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;">
+                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">ENGINE NUMBER</label>
+                                    <input type="text" autocomplete="off" name="engine_no" x-model="engine_no" maxlength="30"
+                                           :disabled="!isSection1Valid()" required placeholder="ENGINE NO."
+                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           :style="!isSection1Valid()
+                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
                                 </div>
                             </div>
 
                             <div>
-                                <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">DENOMINATION</label>
-                                <select name="denomination" x-model="denomination" @change="updateClassification()" required
-                                        class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                        style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;">
+                                <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                       :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">DENOMINATION</label>
+                                <select name="denomination" x-model="denomination" @change="updateClassification()"
+                                        :disabled="!isSection1Valid()" required
+                                        class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                        :style="!isSection1Valid()
+                                            ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
+                                            : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
                                     <option value="" disabled selected>SELECT DENOMINATION...</option>
                                     <optgroup label="MOTORCYCLE">
                                         <option value="MC">MC</option>
@@ -403,7 +494,7 @@
 
                                 <div style="padding-top: 0.25rem;">
                                     <button type="submit" :disabled="!isFormValid() || isSubmitting"
-                                            class="w-full rounded text-xs font-bold tracking-wider uppercase transition disabled:cursor-not-allowed"
+                                            class="w-full rounded text-xs font-extrabold tracking-wider uppercase transition disabled:cursor-not-allowed cursor-pointer"
                                             :style="(!isFormValid() || isSubmitting)
                                                 ? 'background-color: #cbd5e1; color: #64748b; border: 1.5px solid #64748b; padding: 0.65rem 1rem;'
                                                 : 'background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; padding: 0.65rem 1rem;'">
@@ -419,14 +510,108 @@
             </div>
 
         </div>
+
+        <!-- CONFIRMATION MODAL BAGO I-SAVE ANG POLICY -->
+        <div x-show="showConfirmModal"
+             x-cloak
+             @keydown.escape.window="if (showConfirmModal && !isSubmitting) { $event.preventDefault(); showConfirmModal = false; }"
+             @keydown.enter.window="if (showConfirmModal && !isSubmitting) { $event.preventDefault(); $event.stopPropagation(); confirmAndSubmit(); }"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 uppercase"
+             style="display: none; background-color: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px);">
+
+            <!-- Backdrop Click -->
+            <div class="absolute inset-0" @click="if (!isSubmitting) showConfirmModal = false"></div>
+
+            <!-- Modal Card -->
+            <div class="relative w-full max-w-md rounded-md overflow-hidden z-10"
+                 style="background-color: #ffffff; border: 2px solid #64748b; box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.25);">
+
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between"
+                     style="padding: 0.95rem 1.35rem; background-color: #f1f5f9; border-bottom: 2px solid #64748b;">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #15803d;"></span>
+                        <h3 class="text-xs font-extrabold tracking-wider uppercase" style="color: #14532d;">
+                            CONFIRM CTPL POLICY ISSUANCE
+                        </h3>
+                    </div>
+                    <button type="button"
+                            @click="if (!isSubmitting) showConfirmModal = false"
+                            class="text-base font-extrabold leading-none cursor-pointer"
+                            style="color: #334155;">&times;</button>
+                </div>
+
+                <!-- Modal Body -->
+                <div style="padding: 1.25rem 1.35rem;">
+                    <p class="text-xs font-bold tracking-wider uppercase rounded"
+                       style="background-color: #f0fdf4; color: #14532d; border: 1.5px solid #86efac; padding: 0.65rem 0.85rem; margin-bottom: 1rem;">
+                        PLEASE VERIFY THE DETAILS BELOW BEFORE ISSUING THIS CTPL POLICY:
+                    </p>
+
+                    <!-- Summary Table -->
+                    <div class="rounded overflow-hidden" style="border: 1.5px solid #94a3b8;">
+                        <div class="flex justify-between items-center text-xs"
+                             style="padding: 0.55rem 0.85rem; background-color: #ffffff; border-bottom: 1px solid #e2e8f0;">
+                            <span class="font-bold" style="color: #475569;">ASSURED NAME:</span>
+                            <span class="font-extrabold text-right" style="color: #0f172a;" x-text="(assured_name || '').toUpperCase()"></span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs"
+                             style="padding: 0.55rem 0.85rem; background-color: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                            <span class="font-bold" style="color: #475569;">VEHICLE / PLATE:</span>
+                            <span class="font-extrabold text-right" style="color: #0f172a;" x-text="((make || '') + ' ' + (series || '') + ' (' + (plate_no || '') + ')').toUpperCase()"></span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs"
+                             style="padding: 0.55rem 0.85rem; background-color: #ffffff; border-bottom: 1px solid #e2e8f0;">
+                            <span class="font-bold" style="color: #475569;">COC NUMBER:</span>
+                            <span class="font-extrabold" style="color: #14532d;" x-text="coc_no"></span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs"
+                             style="padding: 0.55rem 0.85rem; background-color: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                            <span class="font-bold" style="color: #475569;">POLICY NUMBER:</span>
+                            <span class="font-extrabold" style="color: #14532d;" x-text="policy_no"></span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs"
+                             style="padding: 0.55rem 0.85rem; background-color: #ffffff; border-bottom: 1px solid #e2e8f0;">
+                            <span class="font-bold" style="color: #475569;">AGENT:</span>
+                            <span class="font-extrabold" style="color: #0f172a;" x-text="(agent || '').toUpperCase()"></span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs"
+                             style="padding: 0.55rem 0.85rem; background-color: #f8fafc;">
+                            <span class="font-bold" style="color: #475569;">AMOUNT PAID:</span>
+                            <span class="font-extrabold" style="color: #14532d;" x-text="'₱ ' + Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
+                        </div>
+                    </div>
+
+                    <!-- Modal Footer Buttons -->
+                    <div class="flex justify-end items-center"
+                         style="gap: 0.65rem; margin-top: 1.25rem; padding-top: 0.95rem; border-top: 2px solid #cbd5e1;">
+                        <button type="button"
+                                @click="showConfirmModal = false"
+                                :disabled="isSubmitting"
+                                class="rounded text-xs font-extrabold tracking-wider uppercase cursor-pointer disabled:opacity-50"
+                                style="background-color: #f8fafc; color: #334155; border: 1.5px solid #64748b; padding: 0.55rem 1rem;">
+                            CANCEL
+                        </button>
+                        <button type="button"
+                                @click="confirmAndSubmit()"
+                                :disabled="isSubmitting"
+                                class="rounded text-xs font-extrabold tracking-wider uppercase cursor-pointer disabled:opacity-50"
+                                style="background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; padding: 0.55rem 1.15rem;">
+                            <span x-text="isSubmitting ? 'SAVING POLICY...' : 'CONFIRM & ISSUE'"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <script>
+<script>
     window.dbProvinces = @json($provinces ?? []);
 
     function issuanceData() {
         return {
             isSubmitting: false,
+            showConfirmModal: false,
             assured_name: '',
             address: '',
 
@@ -434,7 +619,6 @@
             municipalities: [],
             barangays: [],
 
-            // In-memory cache para hindi paulit-ulit ang API fetch
             munCache: {},
             brgyCache: {},
             loadingMunicipalities: false,
@@ -448,7 +632,6 @@
             selectedMunicipalityId: '',
             selectedBarangayId: '',
 
-            // AbortControllers para kanselahin ang nakabinbing request kapag may bago
             searchController: null,
             cocController: null,
             policyController: null,
@@ -589,8 +772,43 @@
                 }
             },
 
+            openConfirmModal() {
+                if (!this.isFormValid() || this.isSubmitting) return;
+                this.showConfirmModal = true;
+            },
+
+            confirmAndSubmit() {
+                if (!this.isFormValid() || this.isSubmitting) return;
+                this.showConfirmModal = false;
+                this.isSubmitting = true;
+
+                if (typeof window.setPortalLoading === 'function') {
+                    window.setPortalLoading(true, 'ISSUING CTPL POLICY...');
+                }
+
+                this.$nextTick(() => {
+                    const form = this.$refs.issuanceForm || document.querySelector('form[action="/ctpl-issuance"]');
+                    if (!form) return;
+
+                    const metaToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                    if (metaToken) {
+                        let tokenInput = form.querySelector('input[name="_token"]');
+                        if (!tokenInput) {
+                            tokenInput = document.createElement('input');
+                            tokenInput.type = 'hidden';
+                            tokenInput.name = '_token';
+                            form.prepend(tokenInput);
+                        }
+                        tokenInput.value = metaToken;
+                    }
+
+                    form.submit();
+                });
+            },
+
             resetForm() {
                 this.isSubmitting = false;
+                this.showConfirmModal = false;
                 this.assured_name = '';
                 this.address = '';
                 this.province = '';
@@ -640,6 +858,9 @@
             },
 
             init() {
+                this.isSubmitting = false;
+                this.showConfirmModal = false;
+
                 this.$watch('searchValue', value => {
                     if (!value || value.trim() === '') {
                         this.searchResults = [];
@@ -655,6 +876,9 @@
                 });
 
                 window.addEventListener('pageshow', (event) => {
+                    if (typeof window.setPortalLoading === 'function') {
+                        window.setPortalLoading(false);
+                    }
                     if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
                         this.resetForm();
                     }
@@ -782,8 +1006,13 @@
                     });
             },
 
+            hasEmptyAutofillFields() {
+                return !this.isSection1And2Valid() ||
+                       this.agent.trim() === '' ||
+                       String(this.amount ?? '').trim() === '';
+            },
+
             async selectVehicle(d) {
-                // I-fill agad ang lahat ng non-location fields nang hindi naghihintay sa API
                 this.assured_name  = d.assured || '';
                 this.address       = d.address || '';
                 this.denomination  = d.denomination ? d.denomination.toUpperCase() : '';
@@ -808,7 +1037,6 @@
                 this.searchResults = [];
                 this.searchValue = '';
 
-                // Reset location states
                 this.selectedProvinceId = '';
                 this.selectedMunicipalityId = '';
                 this.selectedBarangayId = '';
@@ -818,7 +1046,6 @@
                 this.municipalities = [];
                 this.barangays = [];
 
-                // Gamitin ang cached fetch para mabilis ang location cascade
                 if (d.province || d.province_id) {
                     let prov = d.province_id
                         ? this.provinces.find(p => p.id == d.province_id)
@@ -863,21 +1090,29 @@
                     }
                 }
 
+                // Huwag mag-focus sa COC number kapag may empty na field sa autofill
+                if (this.hasEmptyAutofillFields()) {
+                    return;
+                }
+
                 setTimeout(() => {
                     const cocField = document.getElementById('coc_number_input');
-                    if (cocField) {
-                        cocField.disabled = false;
+                    if (cocField && !cocField.disabled) {
                         cocField.focus();
                     }
                 }, 50);
             },
 
-            isSection1And2Valid() {
+            isSection1Valid() {
                 return this.assured_name.trim() !== '' &&
                        this.address.trim() !== '' &&
                        this.province !== '' &&
                        this.municipality !== '' &&
-                       this.barangay !== '' &&
+                       this.barangay !== '';
+            },
+
+            isSection1And2Valid() {
+                return this.isSection1Valid() &&
                        this.vehicleType !== '' &&
                        this.denomination !== '' &&
                        this.year_model >= 1900 && this.year_model <= 2100 &&
@@ -899,5 +1134,5 @@
             }
         }
     }
-    </script>
+</script>
 </x-app-layout>

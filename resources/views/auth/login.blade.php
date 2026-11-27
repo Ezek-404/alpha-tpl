@@ -5,72 +5,139 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'Laravel') }}</title>
+    <title>{{ config('app.name', 'Laravel') }} - SIGN IN</title>
 
     <!-- Scripts and Styles -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <style>
+        html, body {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            background-color: #f8fafc;
+        }
+        html::-webkit-scrollbar, body::-webkit-scrollbar {
+            display: none;
+        }
+        input::placeholder {
+            color: #94a3b8;
+            opacity: 1;
+        }
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus,
+        input:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 30px #ffffff inset !important;
+            -webkit-text-fill-color: #0f172a !important;
+            caret-color: #0f172a !important;
+            font-weight: 700 !important;
+        }
+        .login-field-bold {
+            font-weight: 700 !important;
+        }
+    </style>
 </head>
-<!-- Ginagamit na natin ang 'font-github' na nilagay natin sa tailwind.config.js -->
-<body class="font-github antialiased bg-[#0d1117] overflow-hidden">
+<body class="antialiased uppercase overflow-hidden" style="background-color: #f8fafc; color: #0f172a; margin: 0;">
     <!-- Main wrapper -->
-    <div class="h-screen w-screen flex flex-col justify-center items-center px-4">
-        
-        <!-- BAGONG LOGO: Pinalitan ang GitHub SVG ng iyong custom logo image -->
-        <div class="mb-4">
-            <img src="{{ asset('logo.png') }}" alt="ALPHA Logo" class="h-16 w-auto">
+    <div style="height: 100vh; width: 100vw; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 1rem; box-sizing: border-box;">
+
+        <!-- LOGO -->
+        <div style="margin-bottom: 0.65rem;">
+            <img src="{{ asset('logo.png') }}" alt="ALPHA Logo" style="height: 3.5rem; width: auto; display: block;">
         </div>
 
-        <!-- BAGONG PAMAGAT: Inupdate mula sa "Sign in to GitHub" -->
-        <h1 class="text-[#f0f6fc] text-xl font-light mb-4 tracking-tight">Sign in to ALPHA CTPL</h1>
+        <!-- TITLE -->
+        <h1 style="color: #15803d; font-size: 0.9rem; font-weight: 800; letter-spacing: 0.06em; line-height: 1.2; margin: 0 0 1rem 0; text-align: center;">
+            SIGN IN TO ALPHA CTPL
+        </h1>
 
-        <!-- Login Box Container -->
-        <div class="w-full max-w-[340px] bg-[#161b22] border border-[#30363d] rounded-md p-5 shadow-md">
-            
-            <!-- Session Status Errors -->
-            <x-auth-session-status class="mb-4" :status="session('status')" />
+        <!-- Compact Login Card Container -->
+        <div style="width: 100%; max-width: 350px; background-color: #ffffff; border: 2px solid #64748b; border-radius: 0.375rem; overflow: hidden; box-sizing: border-box;">
 
-            <form method="POST" action="{{ route('login') }}">
-                @csrf
+            <!-- Card Header -->
+            <div style="padding: 0.65rem 1rem; background-color: #f1f5f9; border-bottom: 2px solid #64748b; display: flex; align-items: center; gap: 0.5rem;">
+                <span style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background-color: #15803d;"></span>
+                <span style="color: #15803d; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em;">
+                    ACCOUNT AUTHENTICATION
+                </span>
+            </div>
 
-                <!-- Username or Email Address -->
-                <div>
-                    <label for="email" class="block text-xs font-normal text-[#f0f6fc] mb-2">Username or email address</label>
-                    <input id="email" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" 
-                        class="block w-full px-3 py-1.5 bg-[#0d1117] border border-[#30363d] rounded-md text-[#f0f6fc] placeholder-[#8b949e] focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] text-sm outline-none transition duration-150" />
-                    <x-input-error :messages="$errors->get('email')" class="mt-2 text-xs text-[#ff7b72]" />
-                </div>
+            <!-- Card Body -->
+            <div style="padding: 1.15rem;">
 
-                <!-- Password -->
-                <div class="mt-4">
-                    <div class="flex justify-between items-center mb-2">
-                        <label for="password" class="text-xs font-normal text-[#f0f6fc]">Password</label>
+                <!-- Session Status Errors -->
+                @if (session('status'))
+                    <div style="background-color: #f0fdf4; color: #15803d; border: 1.5px solid #86efac; border-radius: 0.25rem; padding: 0.5rem 0.7rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 0.85rem;">
+                        {{ strtoupper(session('status')) }}
                     </div>
-                    <input id="password" type="password" name="password" required autocomplete="current-password"
-                        class="block w-full px-3 py-1.5 bg-[#0d1117] border border-[#30363d] rounded-md text-[#f0f6fc] placeholder-[#8b949e] focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] text-sm outline-none transition duration-150" />
-                    <x-input-error :messages="$errors->get('password')" class="mt-2 text-xs text-[#ff7b72]" />
-                </div>
+                @endif
 
-                <!-- Remember Me -->
-                <div class="block mt-4">
-                    <label for="remember_me" class="inline-flex items-center cursor-pointer">
-                        <input id="remember_me" type="checkbox" name="remember" class="rounded bg-[#0d1117] border-[#30363d] text-[#238636] focus:ring-0 focus:ring-offset-0 w-4 h-4">
-                        <span class="ms-2 text-xs text-[#8b949e]">Remember me</span>
-                    </label>
-                </div>
+                <form method="POST" action="{{ route('login') }}" style="display: flex; flex-direction: column; gap: 0.85rem; margin: 0;">
+                    @csrf
 
-                <!-- Submit Button -->
-                <div class="mt-4">
-                    <button type="submit" class="w-full flex justify-center py-1.5 px-3 border border-transparent rounded-md text-sm font-medium text-white bg-[#238636] hover:bg-[#2ea44f] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#238636] transition duration-150 cursor-pointer">
-                        Sign in
-                    </button>
-                </div>
-            </form>
+                    <!-- Username or Email Address -->
+                    <div>
+                        <label for="email" style="display: block; color: #475569; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 0.3rem;">
+                            USERNAME OR EMAIL ADDRESS
+                        </label>
+                        <input id="email"
+                               type="email"
+                               name="email"
+                               value="{{ old('email') }}"
+                               required
+                               autofocus
+                               autocomplete="username"
+                               placeholder="ENTER EMAIL ADDRESS..."
+                               class="login-field-bold"
+                               style="display: block; width: 100%; background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; border-radius: 0.25rem; padding: 0.45rem 0.65rem; font-size: 0.72rem; letter-spacing: 0.03em; outline: none; box-sizing: border-box;" />
+                        @if ($errors->get('email'))
+                            <div style="margin-top: 0.3rem; font-size: 0.65rem; font-weight: 700; color: #b91c1c;">
+                                @foreach ($errors->get('email') as $message)
+                                    <div>• {{ $message }}</div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- Password -->
+                    <div>
+                        <label for="password" style="display: block; color: #475569; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 0.3rem;">
+                            PASSWORD
+                        </label>
+                        <input id="password"
+                               type="password"
+                               name="password"
+                               required
+                               autocomplete="current-password"
+                               placeholder="ENTER PASSWORD..."
+                               class="login-field-bold"
+                               style="display: block; width: 100%; background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; border-radius: 0.25rem; padding: 0.45rem 0.65rem; font-size: 0.72rem; letter-spacing: 0.03em; outline: none; box-sizing: border-box;" />
+                        @if ($errors->get('password'))
+                            <div style="margin-top: 0.3rem; font-size: 0.65rem; font-weight: 700; color: #b91c1c;">
+                                @foreach ($errors->get('password') as $message)
+                                    <div>• {{ $message }}</div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div style="padding-top: 0.15rem;">
+                        <button type="submit"
+                                style="width: 100%; display: flex; justify-content: center; align-items: center; background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; border-radius: 0.25rem; padding: 0.55rem 0.85rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; cursor: pointer; box-sizing: border-box;">
+                            SIGN IN
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
 
-        <!-- Create Account Section outside the box (Inupdate din ang text) -->
-        <div class="w-full max-w-[340px] mt-4 border border-[#30363d] rounded-md p-4 text-center text-xs text-[#f0f6fc]">
-            New to ALPHA CTPL? 
-            <a href="{{ route('register') }}" class="text-[#58a6ff] hover:underline">Create an account</a>.
+        <!-- Compact Create Account Box -->
+        <div style="width: 100%; max-width: 350px; margin-top: 0.75rem; background-color: #ffffff; border: 2px solid #64748b; border-radius: 0.375rem; color: #334155; padding: 0.7rem 0.85rem; text-align: center; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; box-sizing: border-box;">
+            NEW TO ALPHA CTPL?
+            <a href="{{ route('register') }}" style="color: #15803d; font-weight: 800; text-decoration: none;">
+                CREATE AN ACCOUNT
+            </a>.
         </div>
     </div>
 </body>

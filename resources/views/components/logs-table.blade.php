@@ -120,9 +120,10 @@
             <div x-show="showFilter"
                  x-cloak
                  @click.away="showFilter = false"
+                 @keydown.escape.window="showFilter = false"
                  x-transition
                  class="absolute right-0 top-11 z-50 w-80 rounded-md shadow-xl text-xs"
-                 style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.1rem;">
+                 style="display: none; background-color: #ffffff; border: 2px solid #64748b; padding: 1.1rem;">
                 <div class="flex justify-between items-center"
                      style="margin-bottom: 0.85rem; padding-bottom: 0.55rem; border-bottom: 1.5px solid #94a3b8;">
                     <span class="font-extrabold tracking-wider uppercase" style="color: #15803d;">TRANSACTIONS FILTER</span>
@@ -260,9 +261,10 @@
                         <!-- Modal Overlay -->
                         <!-- Modal Overlay (Lalabo ang likod gaya ng COC modal) -->
                         <div x-show="openEditModal"
-                             x-cloak
-                             class="fixed inset-0 flex items-center justify-center overflow-y-auto"
-                             style="z-index: 9999; background-color: rgba(15, 23, 42, 0.35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 1.5rem;">
+                            x-cloak
+                            @keydown.escape.window="openEditModal = false"
+                            class="fixed inset-0 flex items-center justify-center overflow-y-auto"
+                            style="display: none; z-index: 9999; background-color: rgba(15, 23, 42, 0.35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 1.5rem;">
 
                             <!-- Modal Box -->
                             <div @click.away="openEditModal = false"
@@ -595,7 +597,7 @@
             <span class="font-extrabold" style="color: #0f172a;">{{ $logs->total() }}</span>
             RESULTS
         </div>
-        <div>
+        <div class="flex items-center justify-end">
             {{ $logs->appends(request()->query())->links() }}
         </div>
     </div>
@@ -604,53 +606,107 @@
 <style>
     [x-cloak] { display: none !important; }
 
-    .custom-pagination-container nav > div:first-child {
+    .custom-pagination-container nav > div:first-child,
+    .custom-pagination-container nav > div:last-child > div:first-child {
         display: none !important;
     }
 
-    .custom-pagination-container nav {
-        display: flex !important;
+    .custom-pagination-container nav,
+    .custom-pagination-container nav > div:last-child,
+    .custom-pagination-container nav > div:last-child > div:last-child {
+        display: inline-flex !important;
+        align-items: center !important;
         justify-content: flex-end !important;
-        width: 100% !important;
-    }
-
-    .custom-pagination-container nav > div:last-child {
+        flex-wrap: wrap !important;
+        gap: 0 !important;
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
         padding: 0 !important;
+        margin: 0 !important;
     }
 
-    .custom-pagination-container nav button,
-    .custom-pagination-container nav a,
-    .custom-pagination-container nav span {
-        background-color: transparent !important;
+    /* I-reset ang inner spans para walang dobleng border o extra box */
+    .custom-pagination-container nav a span,
+    .custom-pagination-container nav button span,
+    .custom-pagination-container nav span[aria-disabled="true"] span,
+    .custom-pagination-container nav span[aria-current="page"] span {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
         background: transparent !important;
+        background-color: transparent !important;
         border: none !important;
         box-shadow: none !important;
-        font-size: 11px !important;
-        padding: 2px 6px !important;
-        color: #475569 !important;
-        font-weight: 700 !important;
-        border-radius: 0px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        min-width: 0 !important;
+        height: auto !important;
+        color: inherit !important;
+        font-weight: inherit !important;
+        border-radius: 0 !important;
     }
 
-    .custom-pagination-container nav span[aria-current="page"] span,
+    /* Connected pill/box items gaya ng image_89c025.png */
+    .custom-pagination-container nav a,
+    .custom-pagination-container nav button,
+    .custom-pagination-container nav span[aria-disabled="true"],
     .custom-pagination-container nav span[aria-current="page"] {
-        color: #15803d !important;
-        font-weight: 800 !important;
-        background: transparent !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-width: 30px !important;
+        height: 30px !important;
+        padding: 0 8px !important;
+        margin-left: -1.5px !important;
+        background-color: #ffffff !important;
+        color: #1e293b !important;
+        border: 1.5px solid #94a3b8 !important;
+        border-radius: 0 !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+        text-decoration: none !important;
+        box-shadow: none !important;
+        box-sizing: border-box !important;
+        position: relative !important;
+    }
+
+    .custom-pagination-container nav > div:last-child > div:last-child > :first-child,
+    .custom-pagination-container nav > div:last-child > div:last-child > a:first-child,
+    .custom-pagination-container nav > div:last-child > div:last-child > span:first-child {
+        margin-left: 0 !important;
+        border-top-left-radius: 6px !important;
+        border-bottom-left-radius: 6px !important;
+    }
+
+    .custom-pagination-container nav > div:last-child > div:last-child > :last-child,
+    .custom-pagination-container nav > div:last-child > div:last-child > a:last-child,
+    .custom-pagination-container nav > div:last-child > div:last-child > span:last-child {
+        border-top-right-radius: 6px !important;
+        border-bottom-right-radius: 6px !important;
     }
 
     .custom-pagination-container nav a:hover,
     .custom-pagination-container nav button:hover {
+        background-color: #f0fdf4 !important;
+        border-color: #64748b !important;
         color: #15803d !important;
-        background: transparent !important;
+        z-index: 2 !important;
+    }
+
+    .custom-pagination-container nav span[aria-current="page"] {
+        background-color: #15803d !important;
+        color: #ffffff !important;
+        border-color: #15803d !important;
+        font-weight: 800 !important;
+        z-index: 3 !important;
     }
 
     .custom-pagination-container nav svg {
-        width: 14px !important;
-        height: 14px !important;
+        width: 13px !important;
+        height: 13px !important;
+        display: block !important;
     }
 </style>
 
@@ -780,6 +836,7 @@ function logsData() {
         },
 
         async performSearch() {
+            this.showFilter = false;
             const urlParams = new URLSearchParams(window.location.search);
             const currentTab = urlParams.get('tab') || 'all';
 
@@ -788,8 +845,16 @@ function logsData() {
             const parser = new DOMParser();
             const doc = parser.parseFromString(html, 'text/html');
 
-            document.getElementById('logs-table-content').innerHTML = doc.getElementById('logs-table-content').innerHTML;
-            document.getElementById('logs-pagination').innerHTML = doc.getElementById('logs-pagination').innerHTML;
+            const tableContent = document.getElementById('logs-table-content');
+            const paginationContent = document.getElementById('logs-pagination');
+
+            tableContent.innerHTML = doc.getElementById('logs-table-content').innerHTML;
+            paginationContent.innerHTML = doc.getElementById('logs-pagination').innerHTML;
+
+            if (window.Alpine && typeof window.Alpine.initTree === 'function') {
+                window.Alpine.initTree(tableContent);
+                window.Alpine.initTree(paginationContent);
+            }
 
             const newUrl = `/transaction-logs?tab=${currentTab}&search=${encodeURIComponent(this.search)}&from=${this.from}&to=${this.to}&per_page=${this.perPage}`;
             window.history.pushState({}, '', newUrl);

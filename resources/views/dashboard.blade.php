@@ -42,10 +42,6 @@
                             DASHBOARD OVERVIEW
                         </h2>
                     </div>
-                    <span class="text-xs font-extrabold px-3 py-1 rounded uppercase tracking-wider"
-                          style="background-color: #dcfce7; color: #14532d; border: 1.5px solid #86efac;">
-                        {{ strtoupper(\Carbon\Carbon::today()->format('M d, Y')) }}
-                    </span>
                 </div>
 
                 <!-- MAIN CARD BODY -->

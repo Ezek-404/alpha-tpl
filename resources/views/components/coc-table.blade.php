@@ -127,9 +127,20 @@
         </div>
 
         <!-- Pagination Section -->
-        <div class="custom-pagination-container"
-             style="padding: 0.85rem 1.25rem; background-color: #f8fafc; border-top: 2px solid #94a3b8;">
-            {{ $cocs->links() }}
+        <div class="flex flex-col sm:flex-row justify-between items-center text-xs font-semibold uppercase custom-pagination-container"
+             style="gap: 0.75rem; padding: 0.8rem 1.25rem; background-color: #f8fafc; border-top: 2px solid #94a3b8; color: #475569;">
+            <div>
+                SHOWING
+                <span class="font-extrabold" style="color: #0f172a;">{{ $cocs->firstItem() ?? 0 }}</span>
+                TO
+                <span class="font-extrabold" style="color: #0f172a;">{{ $cocs->lastItem() ?? 0 }}</span>
+                OF
+                <span class="font-extrabold" style="color: #0f172a;">{{ $cocs->total() }}</span>
+                RESULTS
+            </div>
+            <div class="flex items-center justify-end">
+                {{ $cocs->appends(request()->query())->links() }}
+            </div>
         </div>
     </div>
 
@@ -490,92 +501,105 @@
 </script>
 
 <style>
-    .custom-pagination-container nav > div:first-child {
+    .custom-pagination-container nav > div:first-child,
+    .custom-pagination-container nav > div:last-child > div:first-child {
         display: none !important;
     }
 
-    .custom-pagination-container nav {
-        display: flex !important;
-        justify-content: center !important;
-        width: 100% !important;
-    }
-
-    .custom-pagination-container nav > div:last-child {
-        display: flex !important;
-        flex-wrap: wrap !important;
+    .custom-pagination-container nav,
+    .custom-pagination-container nav > div:last-child,
+    .custom-pagination-container nav > div:last-child > div:last-child {
+        display: inline-flex !important;
         align-items: center !important;
-        justify-content: space-between !important;
-        gap: 1rem !important;
-        width: 100% !important;
+        justify-content: flex-end !important;
+        flex-wrap: wrap !important;
+        gap: 0 !important;
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
         padding: 0 !important;
+        margin: 0 !important;
     }
 
-    .custom-pagination-container nav > div:last-child > div:first-child p {
-        font-size: 11px !important;
-        font-weight: 800 !important;
-        letter-spacing: 0.06em !important;
-        color: #14532d !important;
-        text-transform: uppercase !important;
-    }
-
-    .custom-pagination-container nav > div:last-child > div:first-child span.font-semibold,
-    .custom-pagination-container nav > div:last-child > div:first-child span.font-medium {
-        color: #15803d !important;
-        font-weight: 800 !important;
-    }
-
-    .custom-pagination-container nav > div:last-child > div:last-child > span,
-    .custom-pagination-container nav > div:last-child > div:last-child > div {
+    .custom-pagination-container nav a span,
+    .custom-pagination-container nav button span,
+    .custom-pagination-container nav span[aria-disabled="true"] span,
+    .custom-pagination-container nav span[aria-current="page"] span {
         display: inline-flex !important;
         align-items: center !important;
-        gap: 0.35rem !important;
+        justify-content: center !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        border: none !important;
         box-shadow: none !important;
-    }
-
-    .custom-pagination-container nav button,
-    .custom-pagination-container nav a,
-    .custom-pagination-container nav span[aria-disabled="true"] span,
-    .custom-pagination-container nav span:not([aria-current="page"]):not([aria-disabled="true"]) > span {
-        background-color: #ffffff !important;
-        background: #ffffff !important;
-        border: 1.5px solid #94a3b8 !important;
-        box-shadow: none !important;
-        font-size: 11px !important;
-        line-height: 1.2 !important;
-        padding: 0.35rem 0.6rem !important;
+        padding: 0 !important;
         margin: 0 !important;
-        color: #14532d !important;
-        font-weight: 700 !important;
-        border-radius: 0.25rem !important;
-        text-transform: uppercase !important;
-        letter-spacing: 0.04em !important;
+        min-width: 0 !important;
+        height: auto !important;
+        color: inherit !important;
+        font-weight: inherit !important;
+        border-radius: 0 !important;
     }
 
-    .custom-pagination-container nav span[aria-current="page"] span,
-    .custom-pagination-container nav span[aria-current="page"] > span {
-        color: #ffffff !important;
-        background-color: #15803d !important;
-        background: #15803d !important;
-        border: 1.5px solid #14532d !important;
-        font-weight: 800 !important;
-        padding: 0.35rem 0.65rem !important;
-        border-radius: 0.25rem !important;
+    .custom-pagination-container nav a,
+    .custom-pagination-container nav button,
+    .custom-pagination-container nav span[aria-disabled="true"],
+    .custom-pagination-container nav span[aria-current="page"] {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-width: 30px !important;
+        height: 30px !important;
+        padding: 0 8px !important;
+        margin-left: -1.5px !important;
+        background-color: #ffffff !important;
+        color: #1e293b !important;
+        border: 1.5px solid #94a3b8 !important;
+        border-radius: 0 !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+        text-decoration: none !important;
+        box-shadow: none !important;
+        box-sizing: border-box !important;
+        position: relative !important;
+    }
+
+    .custom-pagination-container nav > div:last-child > div:last-child > :first-child,
+    .custom-pagination-container nav > div:last-child > div:last-child > a:first-child,
+    .custom-pagination-container nav > div:last-child > div:last-child > span:first-child {
+        margin-left: 0 !important;
+        border-top-left-radius: 6px !important;
+        border-bottom-left-radius: 6px !important;
+    }
+
+    .custom-pagination-container nav > div:last-child > div:last-child > :last-child,
+    .custom-pagination-container nav > div:last-child > div:last-child > a:last-child,
+    .custom-pagination-container nav > div:last-child > div:last-child > span:last-child {
+        border-top-right-radius: 6px !important;
+        border-bottom-right-radius: 6px !important;
     }
 
     .custom-pagination-container nav a:hover,
     .custom-pagination-container nav button:hover {
-        color: #14532d !important;
         background-color: #f0fdf4 !important;
-        background: #f0fdf4 !important;
+        border-color: #64748b !important;
+        color: #15803d !important;
+        z-index: 2 !important;
+    }
+
+    .custom-pagination-container nav span[aria-current="page"] {
+        background-color: #15803d !important;
+        color: #ffffff !important;
         border-color: #15803d !important;
+        font-weight: 800 !important;
+        z-index: 3 !important;
     }
 
     .custom-pagination-container nav svg {
-        width: 14px !important;
-        height: 14px !important;
+        width: 13px !important;
+        height: 13px !important;
+        display: block !important;
     }
 
     html, body {

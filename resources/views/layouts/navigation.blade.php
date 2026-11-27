@@ -1,6 +1,6 @@
 <nav x-data="{ open: false }"
-     class="bg-white border-b border-gray-200 uppercase w-full"
-     style="background-color: #ffffff; border-bottom: 1.5px solid #e5e7eb; width: 100%;">
+     class="bg-white border-b border-gray-200 uppercase w-full sticky top-0 z-40 print:hidden"
+     style="position: sticky; top: 0; z-index: 40; background-color: #ffffff; border-bottom: 1.5px solid #e5e7eb; width: 100%;">
     <!-- Primary Navigation Menu -->
     <div class="w-full" style="width: 100%; padding-left: 1.5rem; padding-right: 1.5rem;">
         <div class="flex justify-between items-center w-full" style="height: 4.5rem;">
@@ -20,7 +20,7 @@
                         $isDashboard = request()->routeIs('dashboard');
                         $isCoc       = request()->routeIs('coc.index');
                         $isIssuance  = request()->routeIs('ctpl.issuance');
-                        $isLogs      = request()->routeIs('ctpl.logs');
+                        $isLogs      = request()->routeIs('ctpl.logs') || request()->routeIs('ctpl.show') || request()->is('ctpl-issuance/*/result');
                     @endphp
 
                     <a href="{{ route('dashboard') }}"
