@@ -186,7 +186,15 @@
                 </tr>
             </thead>
             <tbody>
+                @php
+                    $isAdmin = strtolower((string) auth()->user()?->role) === 'administrator';
+                    $currentUserId = (int) auth()->id();
+                @endphp
+
                 @forelse($logs as $log)
+                @php
+                    $canManageRow = $isAdmin || ((int) ($log->created_by ?? 0) === $currentUserId);
+                @endphp
                 <tr class="transition duration-150 hover:bg-[#f8fafc]"
                     style="border-bottom: 1.5px solid #cbd5e1; background-color: #ffffff;"
                     data-coc="{{ $log->coc_no ?? '' }}"
@@ -250,325 +258,328 @@
                                class="hover:underline font-bold"
                                style="color: #15803d;">VIEW</a>
 
-                            <!-- Trigger Button -->
-                            <button @click="openModal()" type="button"
-                                    class="hover:underline bg-transparent border-0 p-0 cursor-pointer font-bold uppercase"
-                                    style="color: #0f172a;">
-                                EDIT
-                            </button>
+                            @if($canManageRow)
+                                <!-- Trigger Button -->
+                                <button @click="openModal()" type="button"
+                                        class="hover:underline bg-transparent border-0 p-0 cursor-pointer font-bold uppercase"
+                                        style="color: #0f172a;">
+                                    EDIT
+                                </button>
+                            @endif
                         </div>
 
-                        <!-- Modal Overlay -->
-                        <!-- Modal Overlay (Lalabo ang likod gaya ng COC modal) -->
-                        <div x-show="openEditModal"
-                            x-cloak
-                            @keydown.escape.window="openEditModal = false"
-                            class="fixed inset-0 flex items-center justify-center overflow-y-auto"
-                            style="display: none; z-index: 9999; background-color: rgba(15, 23, 42, 0.35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 1.5rem;">
+                        @if($canManageRow)
+                            <!-- Modal Overlay (Lalabo ang likod gaya ng COC modal) -->
+                            <div x-show="openEditModal"
+                                x-cloak
+                                @keydown.escape.window="openEditModal = false"
+                                class="fixed inset-0 flex items-center justify-center overflow-y-auto"
+                                style="display: none; z-index: 9999; background-color: rgba(15, 23, 42, 0.35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 1.5rem;">
 
-                            <!-- Modal Box -->
-                            <div @click.away="openEditModal = false"
-                                 class="rounded-md shadow-2xl w-full max-w-[1440px] text-left relative my-auto overflow-hidden"
-                                 style="background-color: #ffffff; border: 2px solid #64748b; color: #0f172a; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
+                                <!-- Modal Box -->
+                                <div @click.away="openEditModal = false"
+                                     class="rounded-md shadow-2xl w-full max-w-[1440px] text-left relative my-auto overflow-hidden"
+                                     style="background-color: #ffffff; border: 2px solid #64748b; color: #0f172a; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
 
-                                <!-- Header -->
-                                <div class="flex justify-between items-center"
-                                     style="padding: 1rem 1.5rem; background-color: #f1f5f9; border-bottom: 2px solid #64748b;">
-                                    <div class="flex items-center" style="gap: 0.6rem;">
-                                        <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #15803d;"></span>
-                                        <h3 class="text-xs font-extrabold tracking-wider uppercase" style="color: #15803d;">
-                                            EDIT TRANSACTION LOG (ID: {{ $log->transaction_id }})
-                                        </h3>
+                                    <!-- Header -->
+                                    <div class="flex justify-between items-center"
+                                         style="padding: 1rem 1.5rem; background-color: #f1f5f9; border-bottom: 2px solid #64748b;">
+                                        <div class="flex items-center" style="gap: 0.6rem;">
+                                            <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #15803d;"></span>
+                                            <h3 class="text-xs font-extrabold tracking-wider uppercase" style="color: #15803d;">
+                                                EDIT TRANSACTION LOG (ID: {{ $log->transaction_id }})
+                                            </h3>
+                                        </div>
+                                        <button @click="openEditModal = false"
+                                                type="button"
+                                                class="text-xs font-extrabold rounded cursor-pointer flex items-center justify-center transition"
+                                                style="width: 28px; height: 28px; color: #334155; background-color: #ffffff; border: 1.5px solid #64748b;">
+                                            ✕
+                                        </button>
                                     </div>
-                                    <button @click="openEditModal = false"
-                                            type="button"
-                                            class="text-xs font-extrabold rounded cursor-pointer flex items-center justify-center transition"
-                                            style="width: 28px; height: 28px; color: #334155; background-color: #ffffff; border: 1.5px solid #64748b;">
-                                        ✕
-                                    </button>
-                                </div>
 
-                                <!-- Form na may 3 Columns -->
-                                <form action="{{ route('transaction-logs.update', $log->transaction_id) }}"
-                                      method="POST"
-                                      style="padding: 1.5rem; background-color: #f8fafc;">
-                                    @csrf
-                                    @method('PUT')
+                                    <!-- Form na may 3 Columns -->
+                                    <form action="{{ route('transaction-logs.update', $log->transaction_id) }}"
+                                          method="POST"
+                                          style="padding: 1.5rem; background-color: #f8fafc;">
+                                        @csrf
+                                        @method('PUT')
 
-                                    <div class="grid grid-cols-1 lg:grid-cols-3 text-xs items-stretch" style="gap: 1.25rem;">
+                                        <div class="grid grid-cols-1 lg:grid-cols-3 text-xs items-stretch" style="gap: 1.25rem;">
 
-                                        <!-- 1. Assured Details -->
-                                        <div class="rounded-md flex flex-col"
-                                             style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem; gap: 0.95rem;">
-                                            <h4 class="text-xs font-extrabold tracking-wider uppercase"
-                                                style="color: #15803d; border-bottom: 1.5px solid #94a3b8; padding-bottom: 0.65rem;">
-                                                1. ASSURED DETAILS
-                                            </h4>
-
-                                            <div>
-                                                <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                       style="color: #475569; margin-bottom: 0.35rem;">ASSURED NAME</label>
-                                                <input name="assured"
-                                                       type="text"
-                                                       value="{{ $log->assured }}"
-                                                       class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                                       style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;"
-                                                       required />
-                                            </div>
-
-                                            <div>
-                                                <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                       style="color: #475569; margin-bottom: 0.35rem;">HOUSE NO. / STREET / SUBDV</label>
-                                                <input name="address"
-                                                       type="text"
-                                                       value="{{ $log->address }}"
-                                                       class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                                       style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;"
-                                                       required />
-                                            </div>
-
-                                            <!-- Province Dropdown -->
-                                            <div>
-                                                <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                       style="color: #475569; margin-bottom: 0.35rem;">PROVINCE</label>
-                                                <select x-model="selectedProvinceId"
-                                                        @change="handleProvinceChange()"
-                                                        class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none cursor-pointer"
-                                                        style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;"
-                                                        required>
-                                                    <option value="">SELECT PROVINCE...</option>
-                                                    <template x-for="prov in provinces" :key="prov.id">
-                                                        <option :value="prov.id" x-text="(prov.province_name || '').toUpperCase()"></option>
-                                                    </template>
-                                                </select>
-                                                <input type="hidden" name="province" x-model="province">
-                                            </div>
-
-                                            <!-- Municipality / City Dropdown -->
-                                            <div>
-                                                <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                       style="color: #475569; margin-bottom: 0.35rem;">MUNICIPALITY / CITY</label>
-                                                <select x-model="selectedMunicipalityId"
-                                                        @change="handleMunicipalityChange()"
-                                                        :disabled="!selectedProvinceId"
-                                                        class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none cursor-pointer disabled:opacity-50"
-                                                        style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;"
-                                                        required>
-                                                    <option value="">SELECT MUNICIPALITY...</option>
-                                                    <template x-for="mun in municipalities" :key="mun.id">
-                                                        <option :value="mun.id" x-text="(mun.municipality_name || '').toUpperCase()"></option>
-                                                    </template>
-                                                </select>
-                                                <input type="hidden" name="municipality" x-model="municipality">
-                                            </div>
-
-                                            <!-- Barangay Dropdown -->
-                                            <div>
-                                                <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                       style="color: #475569; margin-bottom: 0.35rem;">BARANGAY</label>
-                                                <select x-model="selectedBarangayId"
-                                                        @change="handleBarangayChange()"
-                                                        :disabled="!selectedMunicipalityId"
-                                                        class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none cursor-pointer disabled:opacity-50"
-                                                        style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;"
-                                                        required>
-                                                    <option value="">SELECT BARANGAY...</option>
-                                                    <option value="-">-</option>
-                                                    <template x-for="brgy in barangays" :key="brgy.id">
-                                                        <option :value="brgy.id" x-text="(brgy.barangay_name || '').toUpperCase()"></option>
-                                                    </template>
-                                                </select>
-                                                <input type="hidden" name="barangay" x-model="barangay">
-                                            </div>
-                                        </div>
-
-                                        <!-- 2. Vehicle Specification -->
-                                        <div class="rounded-md flex flex-col"
-                                             style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem; gap: 0.95rem;">
-                                            <h4 class="text-xs font-extrabold tracking-wider uppercase"
-                                                style="color: #15803d; border-bottom: 1.5px solid #94a3b8; padding-bottom: 0.65rem;">
-                                                2. VEHICLE SPECIFICATION
-                                            </h4>
-
-                                            <div class="grid grid-cols-2" style="gap: 0.9rem;">
-                                                <div>
-                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                           style="color: #475569; margin-bottom: 0.35rem;">YEAR MODEL</label>
-                                                    <input name="year_model"
-                                                           type="text"
-                                                           value="{{ $log->year_model ?? '' }}"
-                                                           class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                           style="color: #475569; margin-bottom: 0.35rem;">MAKE</label>
-                                                    <input name="make"
-                                                           type="text"
-                                                           value="{{ $log->make ?? '' }}"
-                                                           class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
-                                                </div>
-                                            </div>
-
-                                            <div class="grid grid-cols-2" style="gap: 0.9rem;">
-                                                <div>
-                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                           style="color: #475569; margin-bottom: 0.35rem;">SERIES</label>
-                                                    <input name="series"
-                                                           type="text"
-                                                           value="{{ $log->series ?? '' }}"
-                                                           class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                           style="color: #475569; margin-bottom: 0.35rem;">COLOR</label>
-                                                    <input name="color"
-                                                           type="text"
-                                                           value="{{ $log->color ?? '' }}"
-                                                           class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
-                                                </div>
-                                            </div>
-
-                                            <div class="grid grid-cols-2" style="gap: 0.9rem;">
-                                                <div>
-                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                           style="color: #475569; margin-bottom: 0.35rem;">MV FILE NO.</label>
-                                                    <input name="file_no"
-                                                           type="text"
-                                                           value="{{ $log->mv_file ?? '' }}"
-                                                           class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                           style="color: #475569; margin-bottom: 0.35rem;">PLATE NUMBER</label>
-                                                    <input name="plate_no"
-                                                           type="text"
-                                                           value="{{ $log->plate_no ?? '' }}"
-                                                           class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
-                                                </div>
-                                            </div>
-
-                                            <div class="grid grid-cols-2" style="gap: 0.9rem;">
-                                                <div>
-                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                           style="color: #475569; margin-bottom: 0.35rem;">CHASSIS NUMBER</label>
-                                                    <input name="chassis_no"
-                                                           type="text"
-                                                           value="{{ $log->chassis_no ?? '' }}"
-                                                           class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                           style="color: #475569; margin-bottom: 0.35rem;">ENGINE NUMBER</label>
-                                                    <input name="engine_no"
-                                                           type="text"
-                                                           value="{{ $log->engine_no ?? '' }}"
-                                                           class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
-                                                </div>
-                                            </div>
-
-                                            <div>
-                                                <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                       style="color: #475569; margin-bottom: 0.35rem;">DENOMINATION</label>
-                                                <input name="denomination"
-                                                       type="text"
-                                                       value="{{ $log->denomination ?? '' }}"
-                                                       class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                                       style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
-                                            </div>
-                                        </div>
-
-                                        <!-- 3. Allocation and Payment -->
-                                        <div class="rounded-md flex flex-col justify-between"
-                                             style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem; gap: 1.25rem;">
-                                            <div style="display: flex; flex-direction: column; gap: 0.95rem;">
+                                            <!-- 1. Assured Details -->
+                                            <div class="rounded-md flex flex-col"
+                                                 style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem; gap: 0.95rem;">
                                                 <h4 class="text-xs font-extrabold tracking-wider uppercase"
                                                     style="color: #15803d; border-bottom: 1.5px solid #94a3b8; padding-bottom: 0.65rem;">
-                                                    3. ALLOCATION AND PAYMENT
+                                                    1. ASSURED DETAILS
                                                 </h4>
 
                                                 <div>
-                                                    <span class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                          style="color: #475569; margin-bottom: 0.35rem;">COC NUMBER</span>
-                                                    <div class="logs-field-bold w-full rounded text-xs font-bold font-mono uppercase"
-                                                         style="background-color: #f1f5f9; color: #334155; border: 1.5px solid #94a3b8; padding: 0.55rem 0.75rem;">
-                                                        {{ $log->coc_no ?? 'N/A' }}
-                                                    </div>
+                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                           style="color: #475569; margin-bottom: 0.35rem;">ASSURED NAME</label>
+                                                    <input name="assured"
+                                                           type="text"
+                                                           value="{{ $log->assured }}"
+                                                           class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;"
+                                                           required />
                                                 </div>
 
                                                 <div>
-                                                    <span class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                          style="color: #475569; margin-bottom: 0.35rem;">POLICY NUMBER</span>
-                                                    <div class="logs-field-bold w-full rounded text-xs font-bold font-mono uppercase"
-                                                         style="background-color: #f1f5f9; color: #334155; border: 1.5px solid #94a3b8; padding: 0.55rem 0.75rem;">
-                                                        {{ $log->policy_no }}
+                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                           style="color: #475569; margin-bottom: 0.35rem;">HOUSE NO. / STREET / SUBDV</label>
+                                                    <input name="address"
+                                                           type="text"
+                                                           value="{{ $log->address }}"
+                                                           class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;"
+                                                           required />
+                                                </div>
+
+                                                <!-- Province Dropdown -->
+                                                <div>
+                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                           style="color: #475569; margin-bottom: 0.35rem;">PROVINCE</label>
+                                                    <select x-model="selectedProvinceId"
+                                                            @change="handleProvinceChange()"
+                                                            class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none cursor-pointer"
+                                                            style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;"
+                                                            required>
+                                                        <option value="">SELECT PROVINCE...</option>
+                                                        <template x-for="prov in provinces" :key="prov.id">
+                                                            <option :value="prov.id" x-text="(prov.province_name || '').toUpperCase()"></option>
+                                                        </template>
+                                                    </select>
+                                                    <input type="hidden" name="province" x-model="province">
+                                                </div>
+
+                                                <!-- Municipality / City Dropdown -->
+                                                <div>
+                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                           style="color: #475569; margin-bottom: 0.35rem;">MUNICIPALITY / CITY</label>
+                                                    <select x-model="selectedMunicipalityId"
+                                                            @change="handleMunicipalityChange()"
+                                                            :disabled="!selectedProvinceId"
+                                                            class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none cursor-pointer disabled:opacity-50"
+                                                            style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;"
+                                                            required>
+                                                        <option value="">SELECT MUNICIPALITY...</option>
+                                                        <template x-for="mun in municipalities" :key="mun.id">
+                                                            <option :value="mun.id" x-text="(mun.municipality_name || '').toUpperCase()"></option>
+                                                        </template>
+                                                    </select>
+                                                    <input type="hidden" name="municipality" x-model="municipality">
+                                                </div>
+
+                                                <!-- Barangay Dropdown -->
+                                                <div>
+                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                           style="color: #475569; margin-bottom: 0.35rem;">BARANGAY</label>
+                                                    <select x-model="selectedBarangayId"
+                                                            @change="handleBarangayChange()"
+                                                            :disabled="!selectedMunicipalityId"
+                                                            class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none cursor-pointer disabled:opacity-50"
+                                                            style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;"
+                                                            required>
+                                                        <option value="">SELECT BARANGAY...</option>
+                                                        <option value="-">-</option>
+                                                        <template x-for="brgy in barangays" :key="brgy.id">
+                                                            <option :value="brgy.id" x-text="(brgy.barangay_name || '').toUpperCase()"></option>
+                                                        </template>
+                                                    </select>
+                                                    <input type="hidden" name="barangay" x-model="barangay">
+                                                </div>
+                                            </div>
+
+                                            <!-- 2. Vehicle Specification -->
+                                            <div class="rounded-md flex flex-col"
+                                                 style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem; gap: 0.95rem;">
+                                                <h4 class="text-xs font-extrabold tracking-wider uppercase"
+                                                    style="color: #15803d; border-bottom: 1.5px solid #94a3b8; padding-bottom: 0.65rem;">
+                                                    2. VEHICLE SPECIFICATION
+                                                </h4>
+
+                                                <div class="grid grid-cols-2" style="gap: 0.9rem;">
+                                                    <div>
+                                                        <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                               style="color: #475569; margin-bottom: 0.35rem;">YEAR MODEL</label>
+                                                        <input name="year_model"
+                                                               type="text"
+                                                               value="{{ $log->year_model ?? '' }}"
+                                                               class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                                               style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
+                                                    </div>
+                                                    <div>
+                                                        <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                               style="color: #475569; margin-bottom: 0.35rem;">MAKE</label>
+                                                        <input name="make"
+                                                               type="text"
+                                                               value="{{ $log->make ?? '' }}"
+                                                               class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                                               style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
+                                                    </div>
+                                                </div>
+
+                                                <div class="grid grid-cols-2" style="gap: 0.9rem;">
+                                                    <div>
+                                                        <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                               style="color: #475569; margin-bottom: 0.35rem;">SERIES</label>
+                                                        <input name="series"
+                                                               type="text"
+                                                               value="{{ $log->series ?? '' }}"
+                                                               class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                                               style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
+                                                    </div>
+                                                    <div>
+                                                        <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                               style="color: #475569; margin-bottom: 0.35rem;">COLOR</label>
+                                                        <input name="color"
+                                                               type="text"
+                                                               value="{{ $log->color ?? '' }}"
+                                                               class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                                               style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
+                                                    </div>
+                                                </div>
+
+                                                <div class="grid grid-cols-2" style="gap: 0.9rem;">
+                                                    <div>
+                                                        <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                               style="color: #475569; margin-bottom: 0.35rem;">MV FILE NO.</label>
+                                                        <input name="file_no"
+                                                               type="text"
+                                                               value="{{ $log->mv_file ?? '' }}"
+                                                               class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                                               style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
+                                                    </div>
+                                                    <div>
+                                                        <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                               style="color: #475569; margin-bottom: 0.35rem;">PLATE NUMBER</label>
+                                                        <input name="plate_no"
+                                                               type="text"
+                                                               value="{{ $log->plate_no ?? '' }}"
+                                                               class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                                               style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
+                                                    </div>
+                                                </div>
+
+                                                <div class="grid grid-cols-2" style="gap: 0.9rem;">
+                                                    <div>
+                                                        <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                               style="color: #475569; margin-bottom: 0.35rem;">CHASSIS NUMBER</label>
+                                                        <input name="chassis_no"
+                                                               type="text"
+                                                               value="{{ $log->chassis_no ?? '' }}"
+                                                               class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                                               style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
+                                                    </div>
+                                                    <div>
+                                                        <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                               style="color: #475569; margin-bottom: 0.35rem;">ENGINE NUMBER</label>
+                                                        <input name="engine_no"
+                                                               type="text"
+                                                               value="{{ $log->engine_no ?? '' }}"
+                                                               class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                                               style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
                                                     </div>
                                                 </div>
 
                                                 <div>
                                                     <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                           style="color: #475569; margin-bottom: 0.35rem;">AGENT NAME</label>
-                                                    <input name="agent"
+                                                           style="color: #475569; margin-bottom: 0.35rem;">DENOMINATION</label>
+                                                    <input name="denomination"
                                                            type="text"
-                                                           value="{{ $log->agent ?? '' }}"
-                                                           class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                                           style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
-                                                </div>
-
-                                                <div>
-                                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                                           style="color: #475569; margin-bottom: 0.35rem;">AMOUNT PAID (PREMIUM)</label>
-                                                    <input name="amount"
-                                                           type="text"
-                                                           value="{{ $log->amount ?? '' }}"
+                                                           value="{{ $log->denomination ?? '' }}"
                                                            class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
                                                            style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
                                                 </div>
                                             </div>
 
-                                            <div class="flex items-center justify-between"
-                                                 style="padding-top: 1rem; gap: 0.6rem; border-top: 1.5px solid #94a3b8;">
-                                                <form action="{{ route('transaction-logs.cancel', $log->transaction_id) }}"
-                                                      method="POST"
-                                                      onsubmit="return confirm('Sigurado ka bang gusto mong i-cancel ang policy na ito?');"
-                                                      class="m-0">
-                                                    @csrf
-                                                    @method('PUT')
-                                                    <button type="submit"
-                                                            class="rounded font-bold text-xs tracking-wider uppercase transition cursor-pointer whitespace-nowrap"
-                                                            style="background-color: #b91c1c; color: #ffffff; border: 1.5px solid #7f1d1d; padding: 0.55rem 0.9rem;">
-                                                        CANCEL POLICY
-                                                    </button>
-                                                </form>
+                                            <!-- 3. Allocation and Payment -->
+                                            <div class="rounded-md flex flex-col justify-between"
+                                                 style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem; gap: 1.25rem;">
+                                                <div style="display: flex; flex-direction: column; gap: 0.95rem;">
+                                                    <h4 class="text-xs font-extrabold tracking-wider uppercase"
+                                                        style="color: #15803d; border-bottom: 1.5px solid #94a3b8; padding-bottom: 0.65rem;">
+                                                        3. ALLOCATION AND PAYMENT
+                                                    </h4>
 
-                                                <div class="flex items-center" style="gap: 0.55rem;">
-                                                    <button @click="openEditModal = false"
-                                                            type="button"
-                                                            class="rounded font-bold text-xs tracking-wider uppercase transition cursor-pointer whitespace-nowrap"
-                                                            style="background-color: #f1f5f9; color: #1e293b; border: 1.5px solid #64748b; padding: 0.55rem 0.9rem;">
-                                                        CLOSE
-                                                    </button>
-                                                    <button type="submit"
-                                                            class="rounded font-extrabold text-xs tracking-wider uppercase transition cursor-pointer whitespace-nowrap"
-                                                            style="background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; padding: 0.55rem 1.05rem;">
-                                                        SAVE CHANGES
-                                                    </button>
+                                                    <div>
+                                                        <span class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                              style="color: #475569; margin-bottom: 0.35rem;">COC NUMBER</span>
+                                                        <div class="logs-field-bold w-full rounded text-xs font-bold font-mono uppercase"
+                                                             style="background-color: #f1f5f9; color: #334155; border: 1.5px solid #94a3b8; padding: 0.55rem 0.75rem;">
+                                                            {{ $log->coc_no ?? 'N/A' }}
+                                                        </div>
+                                                    </div>
+
+                                                    <div>
+                                                        <span class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                              style="color: #475569; margin-bottom: 0.35rem;">POLICY NUMBER</span>
+                                                        <div class="logs-field-bold w-full rounded text-xs font-bold font-mono uppercase"
+                                                             style="background-color: #f1f5f9; color: #334155; border: 1.5px solid #94a3b8; padding: 0.55rem 0.75rem;">
+                                                            {{ $log->policy_no }}
+                                                        </div>
+                                                    </div>
+
+                                                    <div>
+                                                        <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                               style="color: #475569; margin-bottom: 0.35rem;">AGENT NAME</label>
+                                                        <input name="agent"
+                                                               type="text"
+                                                               value="{{ $log->agent ?? '' }}"
+                                                               class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                                               style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
+                                                    </div>
+
+                                                    <div>
+                                                        <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                                               style="color: #475569; margin-bottom: 0.35rem;">AMOUNT PAID (PREMIUM)</label>
+                                                        <input name="amount"
+                                                               type="text"
+                                                               value="{{ $log->amount ?? '' }}"
+                                                               class="logs-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                                               style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;" />
+                                                    </div>
+                                                </div>
+
+                                                <div class="flex items-center justify-between"
+                                                     style="padding-top: 1rem; gap: 0.6rem; border-top: 1.5px solid #94a3b8;">
+                                                    <form action="{{ route('transaction-logs.cancel', $log->transaction_id) }}"
+                                                          method="POST"
+                                                          onsubmit="return confirm('Sigurado ka bang gusto mong i-cancel ang policy na ito?');"
+                                                          class="m-0">
+                                                        @csrf
+                                                        @method('PUT')
+                                                        <button type="submit"
+                                                                class="rounded font-bold text-xs tracking-wider uppercase transition cursor-pointer whitespace-nowrap"
+                                                                style="background-color: #b91c1c; color: #ffffff; border: 1.5px solid #7f1d1d; padding: 0.55rem 0.9rem;">
+                                                            CANCEL POLICY
+                                                        </button>
+                                                    </form>
+
+                                                    <div class="flex items-center" style="gap: 0.55rem;">
+                                                        <button @click="openEditModal = false"
+                                                                type="button"
+                                                                class="rounded font-bold text-xs tracking-wider uppercase transition cursor-pointer whitespace-nowrap"
+                                                                style="background-color: #f1f5f9; color: #1e293b; border: 1.5px solid #64748b; padding: 0.55rem 0.9rem;">
+                                                            CLOSE
+                                                        </button>
+                                                        <button type="submit"
+                                                                class="rounded font-extrabold text-xs tracking-wider uppercase transition cursor-pointer whitespace-nowrap"
+                                                                style="background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; padding: 0.55rem 1.05rem;">
+                                                            SAVE CHANGES
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             </div>
+
                                         </div>
+                                    </form>
 
-                                    </div>
-                                </form>
-
+                                </div>
                             </div>
-                        </div>
+                        @endif
                     </td>
                 </tr>
                 @empty

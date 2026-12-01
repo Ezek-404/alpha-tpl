@@ -28,6 +28,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        if (strtolower((string) $request->user()?->role) === 'encoder') {
+            return redirect()->route('ctpl.issuance');
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

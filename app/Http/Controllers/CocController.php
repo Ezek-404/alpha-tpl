@@ -9,10 +9,10 @@ class CocController extends Controller
 {
     public function index(Request $request)
     {
-        // Kukunin ang search keyword mula sa URL string[cite: 15]
+        // Kukunin ang search keyword mula sa URL string
         $search = $request->input('search', '');
 
-        // Query papuntang database na may pagination (10 items per page)[cite: 15]
+        // Query papuntang database na may pagination (10 items per page)
         $cocs = DB::table('coc_table')
             ->where(function($query) use ($search) {
                 if (!empty($search)) {
@@ -24,7 +24,7 @@ class CocController extends Controller
             })
             ->orderBy('coc_id', 'desc')
             ->paginate(10)
-            ->withQueryString(); // Pinapanatili ang URL parameters sa tuwing lilipat ng page[cite: 15]
+            ->withQueryString(); // Pinapanatili ang URL parameters sa tuwing lilipat ng page
 
         return view('coc.index', compact('cocs', 'search'));
     }
@@ -95,7 +95,9 @@ class CocController extends Controller
             ])->withInput();
         }
 
-        DB::transaction(function () use ($start, $end, $type, $class) {
+        $userId = auth()->id();
+
+        DB::transaction(function () use ($start, $end, $type, $class, $userId) {
             $data = [];
             for ($i = $start; $i <= $end; $i++) {
                 $data[] = [
@@ -103,6 +105,7 @@ class CocController extends Controller
                     'coc_type' => $type,
                     'class' => $class,
                     'coc_status' => 'Available',
+                    'created_by' => $userId,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];

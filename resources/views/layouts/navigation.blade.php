@@ -9,7 +9,7 @@
             <div class="flex items-center">
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center" style="padding-right: 0.75rem;">
-                    <a href="{{ route('dashboard') }}" class="flex items-center">
+                    <a href="{{ auth()->user()->can('admin') ? route('dashboard') : route('ctpl.issuance') }}" class="flex items-center">
                         <img src="{{ asset('logo.png') }}" alt="ALPHA Logo" class="h-9 w-auto">
                     </a>
                 </div>
@@ -23,17 +23,19 @@
                         $isLogs      = request()->routeIs('ctpl.logs') || request()->routeIs('ctpl.show') || request()->is('ctpl-issuance/*/result');
                     @endphp
 
-                    <a href="{{ route('dashboard') }}"
-                       style="padding: 0.55rem 1.05rem; border-radius: 0.375rem; font-size: 0.75rem; letter-spacing: 0.06em; {{ $isDashboard ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'background-color: transparent; color: #166534; font-weight: 600;' }}"
-                       class="transition duration-150 whitespace-nowrap">
-                        {{ __('DASHBOARD') }}
-                    </a>
+                    @can('admin')
+                        <a href="{{ route('dashboard') }}"
+                           style="padding: 0.55rem 1.05rem; border-radius: 0.375rem; font-size: 0.75rem; letter-spacing: 0.06em; {{ $isDashboard ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'background-color: transparent; color: #166534; font-weight: 600;' }}"
+                           class="transition duration-150 whitespace-nowrap">
+                            {{ __('DASHBOARD') }}
+                        </a>
 
-                    <a href="{{ route('coc.index') }}"
-                       style="padding: 0.55rem 1.05rem; border-radius: 0.375rem; font-size: 0.75rem; letter-spacing: 0.06em; {{ $isCoc ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'background-color: transparent; color: #166534; font-weight: 600;' }}"
-                       class="transition duration-150 whitespace-nowrap">
-                        {{ __('COC MANAGEMENT') }}
-                    </a>
+                        <a href="{{ route('coc.index') }}"
+                           style="padding: 0.55rem 1.05rem; border-radius: 0.375rem; font-size: 0.75rem; letter-spacing: 0.06em; {{ $isCoc ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'background-color: transparent; color: #166534; font-weight: 600;' }}"
+                           class="transition duration-150 whitespace-nowrap">
+                            {{ __('COC MANAGEMENT') }}
+                        </a>
+                    @endcan
 
                     <a href="{{ route('ctpl.issuance') }}"
                        style="padding: 0.55rem 1.05rem; border-radius: 0.375rem; font-size: 0.75rem; letter-spacing: 0.06em; {{ $isIssuance ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'background-color: transparent; color: #166534; font-weight: 600;' }}"
@@ -100,16 +102,19 @@
 
         <!-- Mobile View Navigation Links -->
         <div class="pt-3 pb-3 border-b border-gray-200 px-4" style="display: flex; flex-direction: column; gap: 0.5rem;">
-            <a href="{{ route('dashboard') }}"
-               style="padding: 0.55rem 0.85rem; border-radius: 0.375rem; {{ $isDashboard ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'color: #166534; font-weight: 600;' }}"
-               class="block text-xs tracking-wider">
-                {{ __('DASHBOARD') }}
-            </a>
-            <a href="{{ route('coc.index') }}"
-               style="padding: 0.55rem 0.85rem; border-radius: 0.375rem; {{ $isCoc ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'color: #166534; font-weight: 600;' }}"
-               class="block text-xs tracking-wider">
-                {{ __('COC MANAGEMENT') }}
-            </a>
+            @can('admin')
+                <a href="{{ route('dashboard') }}"
+                   style="padding: 0.55rem 0.85rem; border-radius: 0.375rem; {{ $isDashboard ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'color: #166534; font-weight: 600;' }}"
+                   class="block text-xs tracking-wider">
+                    {{ __('DASHBOARD') }}
+                </a>
+                <a href="{{ route('coc.index') }}"
+                   style="padding: 0.55rem 0.85rem; border-radius: 0.375rem; {{ $isCoc ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'color: #166534; font-weight: 600;' }}"
+                   class="block text-xs tracking-wider">
+                    {{ __('COC MANAGEMENT') }}
+                </a>
+            @endcan
+
             <a href="{{ route('ctpl.issuance') }}"
                style="padding: 0.55rem 0.85rem; border-radius: 0.375rem; {{ $isIssuance ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'color: #166534; font-weight: 600;' }}"
                class="block text-xs tracking-wider">

@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login');
 
-// Pangkat ng mga Routes na nangangailangan ng Login at Verified Email
-Route::middleware(['auth', 'verified'])->group(function () {
-    
+// Administrator Only: Dashboard at COC Management
+Route::middleware(['auth', 'verified', 'can:admin'])->group(function () {
     // Dashboard Route
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     
@@ -19,13 +18,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/coc-management', [CocController::class, 'store'])->name('coc.store');
     Route::get('/check-coc-availability', [CocController::class, 'checkAvailability']);
     Route::delete('/coc-management/delete-series', [CocController::class, 'deleteSeries']);
+});
 
+// Administrator & Encoder: CTPL Issuance at Transaction Logs
+Route::middleware(['auth', 'verified'])->group(function () {
     // CTPL Route & APIs
     Route::get('/ctpl-issuance', [CtplIssuanceController::class, 'create'])->name('ctpl.issuance');
     Route::post('/ctpl-issuance', [CtplIssuanceController::class, 'store'])->name('ctpl.issuance.store');
     Route::get('/api/municipalities/{provinceId}', [CtplIssuanceController::class, 'getMunicipalities']);
     Route::get('/api/barangays/{municipalityId}', [CtplIssuanceController::class, 'getBarangays']);
-    Route::get('/api/search-vehicle', [CtplIssuanceController::class, 'searchVehicle']); // IDINAGDAG PARA SA LIVE SEARCH
+    Route::get('/api/search-vehicle', [CtplIssuanceController::class, 'searchVehicle']);
     Route::get('/api/validate-coc', [CtplIssuanceController::class, 'validateCoc']);
     Route::get('/api/validate-policy', [CtplIssuanceController::class, 'validatePolicy']);
 
@@ -36,7 +38,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Ruta para i-save ang mga binago sa modal (PUT method)
     Route::put('/transaction-logs/{transaction_id}', [CtplIssuanceController::class, 'updateLog'])->name('transaction-logs.update');
     Route::put('/transaction-logs/{transaction_id}/cancel', [CtplIssuanceController::class, 'cancelLog'])->name('transaction-logs.cancel');
-    
 });
 
 // Pangkat ng mga Routes para sa Profile Management (Auth lamang)

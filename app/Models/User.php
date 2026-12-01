@@ -16,6 +16,16 @@ class User extends Authenticatable
         'password',
     ];
 
+    public function isAdministrator(): bool
+    {
+        return strtolower((string) $this->role) === 'administrator';
+    }
+
+    public function isEncoder(): bool
+    {
+        return strtolower((string) $this->role) === 'encoder';
+    }
+
     protected $hidden = [
         'password',
         'remember_token',

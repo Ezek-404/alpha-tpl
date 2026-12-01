@@ -8,6 +8,20 @@ use Illuminate\Support\Facades\DB;
 
 class CtplIssuanceController extends Controller
 {
+    private function isAdminUser(): bool
+    {
+        return strtolower((string) auth()->user()?->role) === 'administrator';
+    }
+
+    private function applyUserScope($query, string $table = 'ctpl_issuances')
+    {
+        if ($this->isAdminUser()) {
+            return $query;
+        }
+
+        return $query->where($table . '.created_by', auth()->id());
+    }
+
     public function create()
     {
         // Kunin ang mga probinsya mula sa database nang naka-alphabetical order
@@ -204,6 +218,8 @@ class CtplIssuanceController extends Controller
         DB::beginTransaction();
 
         try {
+            $userId = auth()->id();
+
             // 2. Check kung existing na ang vehicle gamit ang file_no
             $vehicle = DB::table('vehicles')
                 ->where('file_no', strtoupper($validated['mv_file']))
@@ -222,6 +238,8 @@ class CtplIssuanceController extends Controller
             ];
 
             if ($vehicle) {
+                $vehicleData['created_by'] = $vehicle->created_by ?? $userId;
+
                 DB::table('vehicles')
                     ->where('vehicle_id', $vehicle->vehicle_id)
                     ->update($vehicleData);
@@ -229,6 +247,7 @@ class CtplIssuanceController extends Controller
                 $vehicleId = $vehicle->vehicle_id;
             } else {
                 $vehicleData['file_no'] = strtoupper($validated['mv_file']);
+                $vehicleData['created_by'] = $userId;
                 $vehicleData['created_at'] = now();
                 
                 $vehicleId = DB::table('vehicles')->insertGetId($vehicleData);
@@ -241,7 +260,7 @@ class CtplIssuanceController extends Controller
                 throw new \Exception('The selected COC Number ('.$validated['coc_no'].') does not exist in the database.');
             }
 
-            // 4. I-save sa ctpl_issuances table kasama ang Foreign Key IDs
+            // 4. I-save sa ctpl_issuances table kasama ang Foreign Key IDs at created_by
             $transactionId = DB::table('ctpl_issuances')->insertGetId([
                 'assured'      => strtoupper($validated['assured']),
                 'address'      => strtoupper($validated['address']),
@@ -253,6 +272,7 @@ class CtplIssuanceController extends Controller
                 'amount'       => $validated['amount'],
                 'coc_id'       => $coc->coc_id,
                 'vehicle_id'   => $vehicleId,
+                'created_by'   => $userId,
                 'created_at'   => now(),
                 'updated_at'   => now(),
             ]);
@@ -292,6 +312,7 @@ class CtplIssuanceController extends Controller
         $query = DB::table('ctpl_issuances')
             ->join('vehicles', 'ctpl_issuances.vehicle_id', '=', 'vehicles.vehicle_id')
             ->join('coc_table', 'ctpl_issuances.coc_id', '=', 'coc_table.coc_id')
+            ->leftJoin('users', 'ctpl_issuances.created_by', '=', 'users.id')
             ->select(
                 'ctpl_issuances.transaction_id as id', 
                 'ctpl_issuances.*', 
@@ -305,8 +326,11 @@ class CtplIssuanceController extends Controller
                 'vehicles.engine_no', 
                 'vehicles.chassis_no', 
                 'coc_table.coc_no',
-                'coc_table.class'
+                'coc_table.class',
+                'users.name as created_by_name'
             );
+
+        $this->applyUserScope($query, 'ctpl_issuances');
 
         if ($tab === 'isap') {
             $query->where('coc_table.class', 'ISAP');
@@ -350,7 +374,7 @@ class CtplIssuanceController extends Controller
     {
         // HINDI na kailangan i-leftJoin ang provinces, municipalities, at barangays 
         // dahil text na mismo ang nakaimbak sa ctpl_issuances table (province, municipality, barangay)
-        $policy = DB::table('ctpl_issuances')
+        $query = DB::table('ctpl_issuances')
             ->join('vehicles', 'ctpl_issuances.vehicle_id', '=', 'vehicles.vehicle_id')
             ->join('coc_table', 'ctpl_issuances.coc_id', '=', 'coc_table.coc_id')
             ->select(
@@ -365,10 +389,17 @@ class CtplIssuanceController extends Controller
                 'vehicles.file_no as mv_file', 
                 'coc_table.coc_no'
             )
-            ->where('ctpl_issuances.transaction_id', $id)
-            ->first();
+            ->where('ctpl_issuances.transaction_id', $id);
+
+        $this->applyUserScope($query, 'ctpl_issuances');
+
+        $policy = $query->first();
 
         if (!$policy) {
+            $exists = DB::table('ctpl_issuances')->where('transaction_id', $id)->exists();
+            if ($exists) {
+                abort(403, 'Unauthorized access to this transaction.');
+            }
             abort(404, 'Policy not found.');
         }
         
@@ -427,41 +458,47 @@ class CtplIssuanceController extends Controller
             ->where('transaction_id', $transaction_id)
             ->first();
 
-        if ($issuance) {
-            // 1. I-update ang ctpl_issuances (kasama ang mga bagong text columns para sa lokasyon)
-            DB::table('ctpl_issuances')
-                ->where('transaction_id', $transaction_id)
-                ->update([
-                    'assured'      => strtoupper($request->assured),
-                    'address'      => strtoupper($request->address),
-                    'province'     => strtoupper($request->province),
-                    'municipality' => strtoupper($request->municipality),
-                    'barangay'     => strtoupper($request->barangay),
-                    'agent'        => strtoupper($request->agent),
-                    'amount'       => $request->amount,
-                    'updated_at'   => now(),
-                ]);
-
-            // 2. I-update ang vehicles table (Lahat ng detalye ng sasakyan)
-            if ($issuance->vehicle_id) {
-                DB::table('vehicles')
-                    ->where('vehicle_id', $issuance->vehicle_id)
-                    ->update([
-                        'year_model'   => $request->year_model,
-                        'make'         => strtoupper($request->make),
-                        'series'       => strtoupper($request->series),
-                        'denomination' => $request->denomination,
-                        'color'        => strtoupper($request->color),
-                        'plate_no'     => strtoupper($request->plate_no),
-                        'file_no'      => strtoupper($request->file_no),
-                        'engine_no'    => strtoupper($request->engine_no),
-                        'chassis_no'   => strtoupper($request->chassis_no),
-                        'updated_at'   => now(),
-                    ]);
-            }
+        if (!$issuance) {
+            abort(404, 'Transaction not found.');
         }
 
-       return redirect()->back()->with('success', 'Transaction updated successfully.');
+        if (!$this->isAdminUser() && (int) $issuance->created_by !== (int) auth()->id()) {
+            abort(403, 'Unauthorized to update this transaction.');
+        }
+
+        // 1. I-update ang ctpl_issuances (kasama ang mga bagong text columns para sa lokasyon)
+        DB::table('ctpl_issuances')
+            ->where('transaction_id', $transaction_id)
+            ->update([
+                'assured'      => strtoupper($request->assured),
+                'address'      => strtoupper($request->address),
+                'province'     => strtoupper($request->province),
+                'municipality' => strtoupper($request->municipality),
+                'barangay'     => strtoupper($request->barangay),
+                'agent'        => strtoupper($request->agent),
+                'amount'       => $request->amount,
+                'updated_at'   => now(),
+            ]);
+
+        // 2. I-update ang vehicles table (Lahat ng detalye ng sasakyan)
+        if ($issuance->vehicle_id) {
+            DB::table('vehicles')
+                ->where('vehicle_id', $issuance->vehicle_id)
+                ->update([
+                    'year_model'   => $request->year_model,
+                    'make'         => strtoupper($request->make),
+                    'series'       => strtoupper($request->series),
+                    'denomination' => $request->denomination,
+                    'color'        => strtoupper($request->color),
+                    'plate_no'     => strtoupper($request->plate_no),
+                    'file_no'      => strtoupper($request->file_no),
+                    'engine_no'    => strtoupper($request->engine_no),
+                    'chassis_no'   => strtoupper($request->chassis_no),
+                    'updated_at'   => now(),
+                ]);
+        }
+
+        return redirect()->back()->with('success', 'Transaction updated successfully.');
     }
 
     public function cancelLog($transaction_id)
@@ -470,14 +507,20 @@ class CtplIssuanceController extends Controller
             ->where('transaction_id', $transaction_id)
             ->first();
 
-        if ($issuance) {
-            DB::table('ctpl_issuances')
-                ->where('transaction_id', $transaction_id)
-                ->update([
-                    'status' => 'CANCELLED', 
-                    'updated_at' => now(),
-                ]);
+        if (!$issuance) {
+            abort(404, 'Transaction not found.');
         }
+
+        if (!$this->isAdminUser() && (int) $issuance->created_by !== (int) auth()->id()) {
+            abort(403, 'Unauthorized to cancel this transaction.');
+        }
+
+        DB::table('ctpl_issuances')
+            ->where('transaction_id', $transaction_id)
+            ->update([
+                'status' => 'CANCELLED', 
+                'updated_at' => now(),
+            ]);
 
         return redirect()->route('ctpl.logs')->with('success', 'Policy has been cancelled successfully.');
     }
