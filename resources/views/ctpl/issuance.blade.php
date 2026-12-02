@@ -467,6 +467,26 @@
                                 <div>
                                     <label class="block text-[11px] font-semibold tracking-wider uppercase"
                                            :style="!isSection1And2Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">
+                                        OR / INVOICE NUMBER
+                                    </label>
+                                    <input type="text" autocomplete="off" name="or_no" x-model="or_no" @input="filterNumbers('or_no')" maxlength="20" :disabled="!isSection1And2Valid()" required placeholder="E.G. 3219251"
+                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           :style="!isSection1And2Valid()
+                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
+                                               : (orError ? 'background-color: #ffffff; color: #b91c1c; border: 1.5px solid #fca5a5; padding: 0.5rem 0.75rem;' : (isOrVerified ? 'background-color: #ffffff; color: #15803d; border: 1.5px solid #86efac; padding: 0.5rem 0.75rem;' : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'))">
+
+                                    <p x-show="orValidating" class="text-[10px] font-semibold tracking-wider uppercase" style="color: #b45309; margin-top: 0.3rem;">
+                                        CHECKING OR AVAILABILITY...
+                                    </p>
+                                    <p x-show="orError" x-text="(orError || '').toUpperCase()" class="text-[10px] font-bold tracking-wider uppercase" style="color: #b91c1c; margin-top: 0.3rem;"></p>
+                                    <p x-show="isOrVerified" class="text-[10px] font-bold tracking-wider uppercase" style="color: #15803d; margin-top: 0.3rem;">
+                                        ✓ OR / INVOICE NUMBER IS AVAILABLE.
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
+                                           :style="!isSection1And2Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">
                                         AGENT NAME
                                     </label>
                                     <input type="text" name="agent" x-model="agent" :disabled="!isSection1And2Valid()" required placeholder="E.G. TS NA"
@@ -519,14 +539,11 @@
              class="fixed inset-0 z-50 flex items-center justify-center p-4 uppercase"
              style="display: none; background-color: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px);">
 
-            <!-- Backdrop Click -->
             <div class="absolute inset-0" @click="if (!isSubmitting) showConfirmModal = false"></div>
 
-            <!-- Modal Card -->
             <div class="relative w-full max-w-md rounded-md overflow-hidden z-10"
                  style="background-color: #ffffff; border: 2px solid #64748b; box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.25);">
 
-                <!-- Modal Header -->
                 <div class="flex items-center justify-between"
                      style="padding: 0.95rem 1.35rem; background-color: #f1f5f9; border-bottom: 2px solid #64748b;">
                     <div class="flex items-center gap-2">
@@ -541,14 +558,12 @@
                             style="color: #334155;">&times;</button>
                 </div>
 
-                <!-- Modal Body -->
                 <div style="padding: 1.25rem 1.35rem;">
                     <p class="text-xs font-bold tracking-wider uppercase rounded"
                        style="background-color: #f0fdf4; color: #14532d; border: 1.5px solid #86efac; padding: 0.65rem 0.85rem; margin-bottom: 1rem;">
                         PLEASE VERIFY THE DETAILS BELOW BEFORE ISSUING THIS CTPL POLICY:
                     </p>
 
-                    <!-- Summary Table -->
                     <div class="rounded overflow-hidden" style="border: 1.5px solid #94a3b8;">
                         <div class="flex justify-between items-center text-xs"
                              style="padding: 0.55rem 0.85rem; background-color: #ffffff; border-bottom: 1px solid #e2e8f0;">
@@ -572,17 +587,21 @@
                         </div>
                         <div class="flex justify-between items-center text-xs"
                              style="padding: 0.55rem 0.85rem; background-color: #ffffff; border-bottom: 1px solid #e2e8f0;">
+                            <span class="font-bold" style="color: #475569;">OR NUMBER:</span>
+                            <span class="font-extrabold" style="color: #14532d;" x-text="or_no"></span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs"
+                             style="padding: 0.55rem 0.85rem; background-color: #f8fafc; border-bottom: 1px solid #e2e8f0;">
                             <span class="font-bold" style="color: #475569;">AGENT:</span>
                             <span class="font-extrabold" style="color: #0f172a;" x-text="(agent || '').toUpperCase()"></span>
                         </div>
                         <div class="flex justify-between items-center text-xs"
-                             style="padding: 0.55rem 0.85rem; background-color: #f8fafc;">
+                             style="padding: 0.55rem 0.85rem; background-color: #ffffff;">
                             <span class="font-bold" style="color: #475569;">AMOUNT PAID:</span>
                             <span class="font-extrabold" style="color: #14532d;" x-text="'₱ ' + Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
                         </div>
                     </div>
 
-                    <!-- Modal Footer Buttons -->
                     <div class="flex justify-end items-center"
                          style="gap: 0.65rem; margin-top: 1.25rem; padding-top: 0.95rem; border-top: 2px solid #cbd5e1;">
                         <button type="button"
@@ -635,6 +654,7 @@
             searchController: null,
             cocController: null,
             policyController: null,
+            orController: null,
 
             async fetchMunicipalities(provinceId) {
                 if (!provinceId) return [];
@@ -721,6 +741,7 @@
 
             coc_no: '',
             policy_no: '',
+            or_no: '',
             policy_expiry_date: '',
             last_transaction_date: '',
             agent: '',
@@ -740,6 +761,11 @@
             policyValidating: false,
             isPolicyVerified: false,
             policyTimeout: null,
+
+            orError: '',
+            orValidating: false,
+            isOrVerified: false,
+            orTimeout: null,
 
             denominations: {
                 'MC': ['MC', 'MTC'],
@@ -831,14 +857,17 @@
                 this.engine_no = '';
                 this.coc_no = '';
                 this.policy_no = '';
+                this.or_no = '';
                 this.policy_expiry_date = '';
                 this.last_transaction_date = '';
                 this.agent = '';
                 this.amount = '';
                 this.isCocVerified = false;
                 this.isPolicyVerified = false;
+                this.isOrVerified = false;
                 this.cocError = '';
                 this.policyError = '';
+                this.orError = '';
                 this.searchResults = [];
                 this.searchValue = '';
                 this.searchError = '';
@@ -854,6 +883,7 @@
                        this.vehicleType !== '' ||
                        this.plate_no.trim() !== '' ||
                        this.coc_no.trim() !== '' ||
+                       this.or_no.trim() !== '' ||
                        this.last_transaction_date.trim() !== '';
             },
 
@@ -904,6 +934,18 @@
                     if (this.policy_no.trim() !== '') {
                         this.policyTimeout = setTimeout(() => {
                             this.checkPolicyUniqueness();
+                        }, 400);
+                    }
+                }
+
+                if (field === 'or_no') {
+                    this.isOrVerified = false;
+                    this.orError = '';
+
+                    clearTimeout(this.orTimeout);
+                    if (this.or_no.trim() !== '') {
+                        this.orTimeout = setTimeout(() => {
+                            this.checkOrAvailability();
                         }, 400);
                     }
                 }
@@ -966,6 +1008,36 @@
                         if (err.name === 'AbortError') return;
                         this.policyValidating = false;
                         this.policyError = 'Error connecting to validation server.';
+                    });
+            },
+
+            checkOrAvailability() {
+                if (this.or_no.trim() === '') return;
+
+                if (this.orController) this.orController.abort();
+                this.orController = new AbortController();
+
+                this.orValidating = true;
+                this.orError = '';
+
+                fetch(`/api/validate-or?or_no=${encodeURIComponent(this.or_no)}`, {
+                    signal: this.orController.signal
+                })
+                    .then(res => res.json())
+                    .then(data => {
+                        this.orValidating = false;
+                        if (data.valid) {
+                            this.isOrVerified = true;
+                            this.orError = '';
+                        } else {
+                            this.isOrVerified = false;
+                            this.orError = data.message;
+                        }
+                    })
+                    .catch(err => {
+                        if (err.name === 'AbortError') return;
+                        this.orValidating = false;
+                        this.orError = 'Error connecting to validation server.';
                     });
             },
 
@@ -1090,7 +1162,6 @@
                     }
                 }
 
-                // Huwag mag-focus sa COC number kapag may empty na field sa autofill
                 if (this.hasEmptyAutofillFields()) {
                     return;
                 }
@@ -1129,6 +1200,7 @@
                 return this.isSection1And2Valid() &&
                    this.isCocVerified &&
                    this.isPolicyVerified &&
+                   this.isOrVerified &&
                    this.agent.trim() !== '' &&
                    this.amount !== '';
             }

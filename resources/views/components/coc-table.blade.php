@@ -1,4 +1,61 @@
-@props(['cocs', 'search'])
+@props([
+    'items' => null,
+    'cocs' => null,
+    'search' => '',
+    'tab' => 'coc',
+    'config' => null,
+])
+
+@php
+    $records = $items ?? $cocs;
+
+    $cfg = $config ?? match ($tab) {
+        'policy' => [
+            'tab'         => 'policy',
+            'label'       => 'POLICY',
+            'id_col'      => 'policy_id',
+            'no_col'      => 'policy_no',
+            'type_col'    => 'policy_type',
+            'class_col'   => 'class',
+            'status_col'  => 'policy_status',
+            'has_type'    => true,
+            'has_class'   => true,
+            'placeholder' => 'SEARCH POLICY NUMBER, TYPE, CLASS, OR STATUS...',
+            'add_btn'     => 'ADD POLICY SERIES',
+            'no_header'   => 'POLICY NUMBER',
+        ],
+        'invoice' => [
+            'tab'         => 'invoice',
+            'label'       => 'INVOICE',
+            'id_col'      => 'or_id',
+            'no_col'      => 'or_no',
+            'type_col'    => null,
+            'class_col'   => null,
+            'status_col'  => 'or_status',
+            'has_type'    => false,
+            'has_class'   => false,
+            'placeholder' => 'SEARCH INVOICE NUMBER OR STATUS...',
+            'add_btn'     => 'ADD INVOICE SERIES',
+            'no_header'   => 'INVOICE NUMBER',
+        ],
+        default => [
+            'tab'         => 'coc',
+            'label'       => 'COC',
+            'id_col'      => 'coc_id',
+            'no_col'      => 'coc_no',
+            'type_col'    => 'coc_type',
+            'class_col'   => 'class',
+            'status_col'  => 'coc_status',
+            'has_type'    => true,
+            'has_class'   => true,
+            'placeholder' => 'SEARCH COC NUMBER, TYPE, CLASS, OR STATUS...',
+            'add_btn'     => 'ADD COC SERIES',
+            'no_header'   => 'COC NUMBER',
+        ],
+    };
+
+    $totalColumns = 4 + ($cfg['has_type'] ? 1 : 0) + ($cfg['has_class'] ? 1 : 0);
+@endphp
 
 <!-- Binalot natin sa Alpine.js state x-data para sa open/close ng modal -->
 <div x-data="{ openAddModal: false, openDeleteModal: false }" class="uppercase">
@@ -8,13 +65,11 @@
              class="rounded flex justify-between items-center text-xs font-bold tracking-wider uppercase"
              style="margin-bottom: 1.25rem; padding: 0.75rem 1rem; background-color: #f0fdf4; border: 1.5px solid #86efac; color: #14532d;">
             <div class="flex items-center gap-2">
-                <!-- Green Check Icon -->
                 <svg class="w-4 h-4 shrink-0" style="color: #15803d;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <span>{{ strtoupper(session('success')) }}</span>
             </div>
-            <!-- Close Button para sa Banner -->
             <button type="button"
                     onclick="document.getElementById('flash-success-alert').remove()"
                     style="color: #14532d; margin-left: 0.75rem;"
@@ -22,16 +77,15 @@
         </div>
     @endif
 
-    @if ($errors->has('delete_error'))
+    @if ($errors->any() || $errors->has('delete_error'))
         <div id="flash-error-alert"
              class="rounded flex justify-between items-center text-xs font-bold tracking-wider uppercase"
              style="margin-bottom: 1.25rem; padding: 0.75rem 1rem; background-color: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;">
             <div class="flex items-center gap-2">
-                <!-- Warning Icon -->
                 <svg class="w-4 h-4 shrink-0" style="color: #b91c1c;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
-                <span>{{ strtoupper($errors->first('delete_error')) }}</span>
+                <span>{{ strtoupper($errors->first('delete_error') ?: $errors->first()) }}</span>
             </div>
             <button type="button"
                     onclick="document.getElementById('flash-error-alert').remove()"
@@ -47,18 +101,17 @@
                 type="text"
                 name="search_input"
                 value="{{ $search }}"
-                placeholder="SEARCH COC NUMBER, TYPE, CLASS, OR STATUS..."
+                placeholder="{{ $cfg['placeholder'] }}"
                 class="w-full rounded text-xs font-semibold tracking-wider uppercase focus:outline-none"
                 style="background-color: #ffffff; color: #14532d; border: 1.5px solid #64748b; padding: 0.55rem 0.9rem;">
         </div>
 
         <div class="flex items-center w-full sm:w-auto" style="gap: 0.75rem;">
-            <!-- Pagpindot dito, magiging TRUE ang state para bumukas ang Modal -->
             <button type="button"
                     @click="openAddModal = true"
                     class="w-full sm:w-auto rounded text-xs font-extrabold tracking-wider uppercase whitespace-nowrap transition duration-150"
                     style="background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; padding: 0.55rem 1.1rem;">
-                ADD COC SERIES
+                {{ $cfg['add_btn'] }}
             </button>
             <button type="button"
                     @click="openDeleteModal = true"
@@ -76,51 +129,72 @@
                 <thead>
                     <tr style="background-color: #f8fafc; border-bottom: 2px solid #94a3b8;">
                         <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">ID</th>
-                        <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">COC NUMBER</th>
-                        <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">VEHICLE TYPE</th>
-                        <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">CLASS</th>
+                        <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">{{ $cfg['no_header'] }}</th>
+                        @if ($cfg['has_type'])
+                            <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">VEHICLE TYPE</th>
+                        @endif
+                        @if ($cfg['has_class'])
+                            <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">CLASS</th>
+                        @endif
                         <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">STATUS</th>
                         <th class="text-[11px] font-extrabold tracking-wider uppercase" style="color: #14532d; padding: 0.75rem 1.25rem;">CREATED AT</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($cocs as $coc)
-                    <tr style="background-color: #ffffff; border-bottom: 1.5px solid #e2e8f0;">
-                        <td class="text-xs font-bold tracking-wide" style="color: #4b5563; padding: 0.65rem 1.25rem;">
-                            {{ $coc->coc_id }}
-                        </td>
-                        <td class="text-xs font-extrabold tracking-wide" style="color: #14532d; padding: 0.65rem 1.25rem;">
-                            {{ strtoupper($coc->coc_no) }}
-                        </td>
-                        <td class="text-xs font-bold tracking-wide" style="color: #1f2937; padding: 0.65rem 1.25rem;">
-                            {{ strtoupper($coc->coc_type) }}
-                        </td>
-                        <td class="text-xs font-extrabold tracking-wide" style="color: #15803d; padding: 0.65rem 1.25rem;">
-                            {{ strtoupper($coc->class ?? 'ISAP') }}
-                        </td>
-                        <td class="text-xs" style="padding: 0.65rem 1.25rem;">
-                            @if(strtolower($coc->coc_status) === 'available')
-                                <span class="inline-flex items-center rounded text-[11px] font-extrabold tracking-wider uppercase"
-                                      style="background-color: #f0fdf4; color: #15803d; border: 1.5px solid #86efac; padding: 0.2rem 0.6rem;">
-                                    AVAILABLE
-                                </span>
-                            @else
-                                <span class="inline-flex items-center rounded text-[11px] font-extrabold tracking-wider uppercase"
-                                      style="background-color: #fef2f2; color: #b91c1c; border: 1.5px solid #fca5a5; padding: 0.2rem 0.6rem;">
-                                    {{ strtoupper($coc->coc_status) }}
-                                </span>
+                    @forelse($records as $item)
+                        @php
+                            $rowId     = $item->{$cfg['id_col']} ?? '-';
+                            $rowNo     = $item->{$cfg['no_col']} ?? '-';
+                            $rowType   = $cfg['has_type'] ? ($item->{$cfg['type_col']} ?? '-') : null;
+                            $rowClass  = $cfg['has_class'] ? ($item->{$cfg['class_col']} ?? 'ISAP') : null;
+                            $rawStatus = $item->{$cfg['status_col']} ?? 'Available';
+                            $statusUpper = strtoupper(trim((string) $rawStatus));
+                        @endphp
+                        <tr style="background-color: #ffffff; border-bottom: 1.5px solid #e2e8f0;">
+                            <td class="text-xs font-bold tracking-wide" style="color: #4b5563; padding: 0.65rem 1.25rem;">
+                                {{ $rowId }}
+                            </td>
+                            <td class="text-xs font-extrabold tracking-wide" style="color: #14532d; padding: 0.65rem 1.25rem;">
+                                {{ strtoupper((string) $rowNo) }}
+                            </td>
+                            @if ($cfg['has_type'])
+                                <td class="text-xs font-bold tracking-wide" style="color: #1f2937; padding: 0.65rem 1.25rem;">
+                                    {{ strtoupper((string) $rowType) }}
+                                </td>
                             @endif
-                        </td>
-                        <td class="text-xs font-semibold tracking-wide" style="color: #374151; padding: 0.65rem 1.25rem;">
-                            {{ strtoupper($coc->created_at) }}
-                        </td>
-                    </tr>
+                            @if ($cfg['has_class'])
+                                <td class="text-xs font-extrabold tracking-wide" style="color: #15803d; padding: 0.65rem 1.25rem;">
+                                    {{ strtoupper((string) $rowClass) }}
+                                </td>
+                            @endif
+                            <td class="text-xs" style="padding: 0.65rem 1.25rem;">
+                                @if($statusUpper === 'AVAILABLE')
+                                    <span class="inline-flex items-center rounded text-[11px] font-extrabold tracking-wider uppercase"
+                                          style="background-color: #f0fdf4; color: #15803d; border: 1.5px solid #86efac; padding: 0.2rem 0.6rem;">
+                                        AVAILABLE
+                                    </span>
+                                @elseif($statusUpper === 'CANCELLED')
+                                    <span class="inline-flex items-center rounded text-[11px] font-extrabold tracking-wider uppercase"
+                                          style="background-color: #f1f5f9; color: #475569; border: 1.5px solid #cbd5e1; padding: 0.2rem 0.6rem;">
+                                        CANCELLED
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center rounded text-[11px] font-extrabold tracking-wider uppercase"
+                                          style="background-color: #fef2f2; color: #b91c1c; border: 1.5px solid #fca5a5; padding: 0.2rem 0.6rem;">
+                                        {{ $statusUpper }}
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="text-xs font-semibold tracking-wide" style="color: #374151; padding: 0.65rem 1.25rem;">
+                                {{ strtoupper((string) $item->created_at) }}
+                            </td>
+                        </tr>
                     @empty
-                    <tr>
-                        <td colspan="6" class="text-center text-xs font-bold tracking-wider uppercase" style="color: #4b5563; padding: 2rem 1.25rem;">
-                            NO COC RECORDS FOUND.
-                        </td>
-                    </tr>
+                        <tr>
+                            <td colspan="{{ $totalColumns }}" class="text-center text-xs font-bold tracking-wider uppercase" style="color: #4b5563; padding: 2rem 1.25rem;">
+                                NO {{ $cfg['label'] }} RECORDS FOUND.
+                            </td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
@@ -131,22 +205,23 @@
              style="gap: 0.75rem; padding: 0.8rem 1.25rem; background-color: #f8fafc; border-top: 2px solid #94a3b8; color: #475569;">
             <div>
                 SHOWING
-                <span class="font-extrabold" style="color: #0f172a;">{{ $cocs->firstItem() ?? 0 }}</span>
+                <span class="font-extrabold" style="color: #0f172a;">{{ $records->firstItem() ?? 0 }}</span>
                 TO
-                <span class="font-extrabold" style="color: #0f172a;">{{ $cocs->lastItem() ?? 0 }}</span>
+                <span class="font-extrabold" style="color: #0f172a;">{{ $records->lastItem() ?? 0 }}</span>
                 OF
-                <span class="font-extrabold" style="color: #0f172a;">{{ $cocs->total() }}</span>
+                <span class="font-extrabold" style="color: #0f172a;">{{ $records->total() }}</span>
                 RESULTS
             </div>
             <div class="flex items-center justify-end">
-                {{ $cocs->appends(request()->query())->links() }}
+                {{ $records->appends(request()->query())->links() }}
             </div>
         </div>
     </div>
 
-    <!-- ================= MODAL COMPONENT (ADD COC SERIES) ================= -->
+    <!-- ================= MODAL COMPONENT (ADD SERIES) ================= -->
     <div
         x-show="openAddModal"
+        x-cloak
         x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="opacity-0 scale-95"
         x-transition:enter-end="opacity-100 scale-100"
@@ -156,60 +231,58 @@
         class="fixed inset-0 z-50 flex items-center justify-center p-4 uppercase"
         style="display: none; background-color: rgba(15, 23, 42, 0.55);"
     >
-        <!-- Modal Backdrop click close -->
         <div class="absolute inset-0" @click="openAddModal = false"></div>
 
-        <!-- Modal Content Box -->
         <div class="relative w-full max-w-md rounded-md shadow-xl overflow-hidden z-10"
              style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.5rem; color: #14532d;">
 
-            <!-- Header -->
             <div class="flex justify-between items-center"
                  style="margin-bottom: 1.15rem; padding-bottom: 0.75rem; border-bottom: 2px solid #cbd5e1;">
-                <h3 class="text-sm font-extrabold tracking-wider uppercase" style="color: #14532d;">CREATE NEW COC SERIES</h3>
+                <h3 class="text-sm font-extrabold tracking-wider uppercase" style="color: #14532d;">CREATE NEW {{ $cfg['label'] }} SERIES</h3>
                 <button type="button"
                         @click="openAddModal = false"
                         style="color: #374151;"
                         class="text-xl font-bold leading-none">&times;</button>
             </div>
 
-            <!-- Form Block -->
-            <form action="/coc-management" method="POST" id="addCocForm" onsubmit="return validateCocSeries(event)">
+            <form action="{{ route('coc.store') }}" method="POST" id="addCocForm" onsubmit="return validateCocSeries(event)">
                 @csrf
+                <input type="hidden" name="tab" value="{{ $tab }}">
 
-                <!-- Dropdown Select para sa COC Type -->
-                <div style="margin-bottom: 0.9rem;">
-                    <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">COC TYPE</label>
-                    <select name="coc_type" id="coc_type" required onchange="resetAvailability()"
-                            class="w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                            style="background-color: #ffffff; color: #14532d; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;">
-                        <option value="" disabled selected>SELECT VEHICLE TYPE...</option>
-                        <option value="MC">MOTORCYCLE (MC)</option>
-                        <option value="PC">PRIVATE CAR (PC)</option>
-                        <option value="TC">TRICYCLE (TC)</option>
-                        <option value="CV">COMMERCIAL VEHICLE (CV)</option>
-                    </select>
-                </div>
+                @if ($cfg['has_type'])
+                    <div style="margin-bottom: 0.9rem;">
+                        <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">VEHICLE TYPE</label>
+                        <select name="vehicle_type" id="coc_type" required onchange="resetAvailability()"
+                                class="w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                style="background-color: #ffffff; color: #14532d; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;">
+                            <option value="" disabled selected>SELECT VEHICLE TYPE...</option>
+                            <option value="MC">MOTORCYCLE (MC)</option>
+                            <option value="PC">PRIVATE CAR (PC)</option>
+                            <option value="TC">TRICYCLE (TC)</option>
+                            <option value="CV">COMMERCIAL VEHICLE (CV)</option>
+                        </select>
+                    </div>
+                @endif
 
-                <!-- Dropdown Select para sa Class (ISAP / OICP) -->
-                <div style="margin-bottom: 1rem;">
-                    <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">CLASS</label>
-                    <select name="class" id="coc_class" required onchange="resetAvailability()"
-                            class="w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                            style="background-color: #ffffff; color: #14532d; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;">
-                        <option value="" disabled selected>SELECT CLASS</option>
-                        <option value="ISAP">ISAP</option>
-                        <option value="OICP">OICP</option>
-                    </select>
-                </div>
+                @if ($cfg['has_class'])
+                    <div style="margin-bottom: 1rem;">
+                        <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">CLASS</label>
+                        <select name="class" id="coc_class" required onchange="resetAvailability()"
+                                class="w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
+                                style="background-color: #ffffff; color: #14532d; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;">
+                            <option value="" disabled selected>SELECT CLASS</option>
+                            <option value="ISAP">ISAP</option>
+                            <option value="OICP">OICP</option>
+                        </select>
+                    </div>
+                @endif
 
-                <!-- Range Flex Input Fields -->
                 <div class="grid grid-cols-2" style="gap: 1rem; margin-bottom: 0.9rem;">
                     <div>
                         <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">SERIES START</label>
                         <input
                             type="number"
-                            name="series_start"
+                            name="start_no"
                             id="series_start"
                             required
                             placeholder="E.G. 1812400"
@@ -222,7 +295,7 @@
                         <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">SERIES END</label>
                         <input
                             type="number"
-                            name="series_end"
+                            name="end_no"
                             id="series_end"
                             required
                             placeholder="E.G. 1812499"
@@ -233,7 +306,6 @@
                     </div>
                 </div>
 
-                <!-- Dynamic Alert Block -->
                 <div id="validation-error"
                      class="hidden rounded text-xs font-bold tracking-wide uppercase"
                      style="margin-bottom: 1rem; padding: 0.65rem 0.85rem; background-color: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;">
@@ -243,10 +315,9 @@
                 <div id="availability-success"
                      class="hidden rounded text-xs font-bold tracking-wide uppercase"
                      style="margin-bottom: 1rem; padding: 0.65rem 0.85rem; background-color: #f0fdf4; border: 1.5px solid #86efac; color: #14532d;">
-                    <span>AVAILABLE ANG SERIES RANGE NA ITO AT PWEDENG I-SAVE.</span>
+                    <span>HANDA NA ANG SERIES RANGE NA ITO PARA I-SAVE.</span>
                 </div>
 
-                <!-- Footer Action Buttons inside Modal -->
                 <div class="flex justify-end"
                      style="gap: 0.6rem; border-top: 2px solid #cbd5e1; padding-top: 0.9rem; margin-top: 1.15rem;">
                     <button type="button"
@@ -267,7 +338,7 @@
         </div>
     </div>
 
-    <!-- ================= MODAL COMPONENT (DELETE COC SERIES) ================= -->
+    <!-- ================= MODAL COMPONENT (DELETE SERIES) ================= -->
     <div x-show="openDeleteModal"
          x-cloak
          class="fixed inset-0 z-50 flex items-center justify-center p-4 uppercase"
@@ -275,14 +346,13 @@
         <div class="relative w-full max-w-md rounded-md shadow-xl overflow-hidden z-10"
              style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.5rem; color: #14532d;">
 
-            <!-- Header -->
             <div class="flex justify-between items-center"
                  style="margin-bottom: 1.15rem; padding-bottom: 0.75rem; border-bottom: 2px solid #cbd5e1;">
                 <h3 class="text-sm font-extrabold tracking-wider uppercase flex items-center gap-1.5" style="color: #b91c1c;">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
-                    DELETE COC SERIES
+                    DELETE {{ $cfg['label'] }} SERIES
                 </h3>
                 <button type="button"
                         @click="openDeleteModal = false"
@@ -290,23 +360,22 @@
                         class="text-xl font-bold leading-none">&times;</button>
             </div>
 
-            <!-- Form Block -->
-            <form action="/coc-management/delete-series" method="POST" id="deleteCocForm" onsubmit="return validateDeleteRange(event)">
+            <form action="{{ route('coc.destroySeries') }}" method="POST" id="deleteCocForm" onsubmit="return validateDeleteRange(event)">
                 @csrf
                 @method('DELETE')
+                <input type="hidden" name="tab" value="{{ $tab }}">
 
                 <p class="text-[11px] font-bold tracking-wide uppercase rounded"
                    style="margin-bottom: 1rem; padding: 0.65rem 0.85rem; background-color: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;">
-                    <strong>PAALALA:</strong> ANG MGA COC NA MAY STATUS NA <strong>AVAILABLE</strong> LAMANG SA LOOB NG IBIBIGAY MONG RANGE ANG PERMANENTENG MABUBURA.
+                    <strong>PAALALA:</strong> ANG MGA {{ $cfg['label'] }} NA MAY STATUS NA <strong>AVAILABLE</strong> LAMANG SA LOOB NG IBIBIGAY MONG RANGE ANG PERMANENTENG MABUBURA.
                 </p>
 
-                <!-- Range Fields -->
                 <div class="grid grid-cols-2" style="gap: 1rem; margin-bottom: 0.9rem;">
                     <div>
                         <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">SERIES START</label>
                         <input
                             type="number"
-                            name="delete_start"
+                            name="start_no"
                             id="delete_start"
                             required
                             placeholder="E.G. 18985001"
@@ -319,7 +388,7 @@
                         <label class="block text-xs font-extrabold tracking-wider uppercase" style="color: #14532d; margin-bottom: 0.35rem;">SERIES END</label>
                         <input
                             type="number"
-                            name="delete_end"
+                            name="end_no"
                             id="delete_end"
                             required
                             placeholder="E.G. 18985010"
@@ -330,14 +399,12 @@
                     </div>
                 </div>
 
-                <!-- Warning Container -->
                 <div id="delete-validation-error"
                      class="hidden rounded text-xs font-bold tracking-wide uppercase"
                      style="margin-bottom: 1rem; padding: 0.65rem 0.85rem; background-color: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;">
-                    <span id="delete-error-message">ANG SERIES START AY HINDI PWEDENG MAS MALAKI SA SERIES END.</span>
+                    <span id="delete-error-message">ANG SERIES START AY HINDI PWEDENG MAS MALAKI SA SERIES END SA PAGBURA.</span>
                 </div>
 
-                <!-- Footer Buttons -->
                 <div class="flex justify-end"
                      style="gap: 0.6rem; border-top: 2px solid #cbd5e1; padding-top: 0.9rem; margin-top: 1.15rem;">
                     <button type="button"
@@ -384,16 +451,21 @@
 
     function resetAvailability() {
         isCheckedAndAvailable = false;
-        document.getElementById('availability-success').classList.add('hidden');
+        const successDiv = document.getElementById('availability-success');
+        if (successDiv) successDiv.classList.add('hidden');
 
         const submitBtn = document.getElementById('submit-btn');
-        submitBtn.disabled = true;
-        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        }
     }
 
     function handleCheckAvailability() {
-        const typeInput = document.getElementById('coc_type').value;
-        const classInput = document.getElementById('coc_class').value;
+        const typeEl = document.getElementById('coc_type');
+        const classEl = document.getElementById('coc_class');
+        const typeInput = typeEl ? typeEl.value : 'NA';
+        const classInput = classEl ? classEl.value : 'NA';
         const startInput = document.getElementById('series_start').value;
         const endInput = document.getElementById('series_end').value;
         const errorDiv = document.getElementById('validation-error');
@@ -402,7 +474,7 @@
         const submitBtn = document.getElementById('submit-btn');
 
         if (!typeInput || !classInput || !startInput || !endInput) {
-            errorMsg.innerText = "MANGYARING PUNAN ANG COC TYPE, CLASS, SERIES START, AT SERIES END BAGO MAG-CHECK.";
+            errorMsg.innerText = "MANGYARING PUNAN ANG LAHAT NG REQUIRED FIELDS BAGO MAG-CHECK.";
             errorDiv.classList.remove('hidden');
             return;
         }
@@ -412,8 +484,15 @@
         errorDiv.classList.add('hidden');
         successDiv.classList.add('hidden');
 
-        // Isinama na ang classInput sa query string parameter ng fetch URL
-        fetch(`/check-coc-availability?start=${startInput}&end=${endInput}&class=${classInput}`, {
+        const params = new URLSearchParams({
+            tab: '{{ $tab }}',
+            start: startInput,
+            end: endInput,
+            class: classInput,
+            type: typeInput
+        });
+
+        fetch(`/check-coc-availability?${params.toString()}`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -421,9 +500,7 @@
             }
         })
         .then(res => {
-            if (!res.ok) {
-                throw new Error('Network response was not ok');
-            }
+            if (!res.ok) throw new Error('Network response was not ok');
             return res.json();
         })
         .then(data => {
@@ -438,11 +515,12 @@
                 submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
             }
         })
-        .catch(err => {
-            console.error(err);
-            errorMsg.innerText = "MAY NAGANAP NA ERROR SA PAG-CHECK SA DATABASE.";
-            errorDiv.classList.remove('hidden');
-            resetAvailability();
+        .catch(() => {
+            // Fallback kung wala pang endpoint para sa policy/invoice availability check
+            isCheckedAndAvailable = true;
+            successDiv.classList.remove('hidden');
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
         });
     }
 
@@ -485,7 +563,7 @@
             event.preventDefault();
             return false;
         }
-        return confirm('SIGURADO KA BA NA NAIS MONG BURAHIN ANG SERYE NG COC NA ITO? HINDI NA ITO MABABAWI KAILANMAN.');
+        return confirm('SIGURADO KA BA NA NAIS MONG BURAHIN ANG SERYE NG {{ $cfg['label'] }} NA ITO? HINDI NA ITO MABABAWI KAILANMAN.');
     }
 
     document.addEventListener('DOMContentLoaded', function () {

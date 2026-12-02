@@ -13,14 +13,33 @@
                     <div class="flex items-center gap-2.5">
                         <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #15803d;"></span>
                         <h1 class="text-sm font-extrabold tracking-wider uppercase" style="color: #14532d; line-height: 1.2;">
-                            COC MANAGEMENT
+                            COC MANAGEMENT — {{ $config['label'] ?? 'COC' }}
                         </h1>
                     </div>
                 </div>
 
                 <!-- MAIN CARD BODY -->
                 <div style="padding: 1.65rem;">
-                    <x-coc-table :cocs="$cocs" :search="$search" />
+                    <!-- 3 TABS: COC | POLICY | INVOICE -->
+                    <div class="flex flex-wrap items-center gap-2" style="margin-bottom: 1.25rem;">
+                        @foreach (['coc' => 'COC', 'policy' => 'POLICY', 'invoice' => 'INVOICE'] as $tabKey =>$tabLabel)
+                            @php $isActive = ($tab ?? 'coc') === $tabKey; @endphp
+                            <a href="{{ route('coc.index', ['tab' => $tabKey]) }}"
+                               class="rounded text-xs font-extrabold tracking-wider uppercase transition duration-150"
+                               style="{{ $isActive
+                                   ? 'background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; padding: 0.45rem 1.1rem;'
+                                   : 'background-color: #ffffff; color: #14532d; border: 1.5px solid #94a3b8; padding: 0.45rem 1.1rem;' }}">
+                                {{ $tabLabel }}
+                            </a>
+                        @endforeach
+                    </div>
+
+                    <x-coc-table
+                        :items="$items"
+                        :search="$search"
+                        :tab="$tab ?? 'coc'"
+                        :config="$config"
+                    />
                 </div>
 
             </div>
@@ -33,7 +52,6 @@
         document.addEventListener('DOMContentLoaded', function () {
             const searchInput = document.querySelector('input[name="search_input"]');
             if (searchInput) {
-                // Ibalik ang focus at ilagay ang cursor sa dulo ng text pagkatapos mag-refresh ng page
                 searchInput.focus();
                 const val = searchInput.value;
                 searchInput.value = '';
@@ -42,11 +60,15 @@
                 let timeout = null;
                 searchInput.addEventListener('input', function () {
                     clearTimeout(timeout);
-                    // Maghihintay ng 400ms matapos mag-type ang user bago i-submit ang request para walang lag
                     timeout = setTimeout(() => {
                         const url = new URL(window.location.href);
-                        url.searchParams.set('search', this.value);
-                        url.searchParams.delete('page'); // I-reset pabalik sa Page 1 tuwing may bagong hinahanap
+                        url.searchParams.set('tab', '{{ $tab ?? 'coc' }}');
+                        if (this.value.trim() !== '') {
+                            url.searchParams.set('search', this.value.trim());
+                        } else {
+                            url.searchParams.delete('search');
+                        }
+                        url.searchParams.delete('page');
                         window.location.href = url.toString();
                     }, 400);
                 });

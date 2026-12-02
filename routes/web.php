@@ -16,8 +16,8 @@ Route::middleware(['auth', 'verified', 'can:admin'])->group(function () {
     // COC Management Route
     Route::get('/coc-management', [CocController::class, 'index'])->name('coc.index');
     Route::post('/coc-management', [CocController::class, 'store'])->name('coc.store');
-    Route::get('/check-coc-availability', [CocController::class, 'checkAvailability']);
-    Route::delete('/coc-management/delete-series', [CocController::class, 'deleteSeries']);
+    Route::get('/check-coc-availability', [CocController::class, 'checkAvailability'])->name('coc.checkAvailability');
+    Route::delete('/coc-management/delete-series', [CocController::class, 'deleteSeries'])->name('coc.destroySeries');
 });
 
 // Administrator & Encoder: CTPL Issuance at Transaction Logs
@@ -30,6 +30,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/api/search-vehicle', [CtplIssuanceController::class, 'searchVehicle']);
     Route::get('/api/validate-coc', [CtplIssuanceController::class, 'validateCoc']);
     Route::get('/api/validate-policy', [CtplIssuanceController::class, 'validatePolicy']);
+    Route::get('/api/validate-or', [CtplIssuanceController::class, 'validateOr']);
 
     // Transaction Logs Routes & Modal Update Route
     Route::get('/transaction-logs', [CtplIssuanceController::class, 'logs'])->name('ctpl.logs');

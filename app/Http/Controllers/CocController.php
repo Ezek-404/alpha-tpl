@@ -2,169 +2,245 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class CocController extends Controller
 {
+    private function getTabConfig(string $tab): array
+    {
+        return match ($tab) {
+            'policy' => [
+                'tab'         => 'policy',
+                'label'       => 'POLICY',
+                'table'       => 'policy_table',
+                'id_col'      => 'policy_id',
+                'no_col'      => 'policy_no',
+                'type_col'    => 'policy_type',
+                'class_col'   => 'class',
+                'status_col'  => 'policy_status',
+                'has_type'    => true,
+                'has_class'   => true,
+                'placeholder' => 'SEARCH POLICY NUMBER, TYPE, CLASS, OR STATUS...',
+                'add_btn'     => 'ADD POLICY SERIES',
+                'no_header'   => 'POLICY NUMBER',
+            ],
+            'invoice' => [
+                'tab'         => 'invoice',
+                'label'       => 'INVOICE',
+                'table'       => 'or_table',
+                'id_col'      => 'or_id',
+                'no_col'      => 'or_no',
+                'type_col'    => null,
+                'class_col'   => null,
+                'status_col'  => 'status',
+                'has_type'    => false,
+                'has_class'   => false,
+                'placeholder' => 'SEARCH INVOICE NUMBER OR STATUS...',
+                'add_btn'     => 'ADD INVOICE SERIES',
+                'no_header'   => 'INVOICE NUMBER',
+            ],
+            default => [
+                'tab'         => 'coc',
+                'label'       => 'COC',
+                'table'       => 'coc_table',
+                'id_col'      => 'coc_id',
+                'no_col'      => 'coc_no',
+                'type_col'    => 'coc_type',
+                'class_col'   => 'class',
+                'status_col'  => 'coc_status',
+                'has_type'    => true,
+                'has_class'   => true,
+                'placeholder' => 'SEARCH COC NUMBER, TYPE, CLASS, OR STATUS...',
+                'add_btn'     => 'ADD COC SERIES',
+                'no_header'   => 'COC NUMBER',
+            ],
+        };
+    }
+
     public function index(Request $request)
     {
-        // Kukunin ang search keyword mula sa URL string
-        $search = $request->input('search', '');
+        $tab = in_array($request->query('tab'), ['coc', 'policy', 'invoice'], true)
+            ? $request->query('tab')
+            : 'coc';
 
-        // Query papuntang database na may pagination (10 items per page)
-        $cocs = DB::table('coc_table')
-            ->where(function($query) use ($search) {
-                if (!empty($search)) {
-                    $query->where('coc_no', 'like', '%' . $search . '%')
-                          ->orWhere('coc_type', 'like', '%' . $search . '%')
-                          ->orWhere('class', 'like', '%' . $search . '%') // <-- Idinagdag para masama ang ISAP/OICP sa pag-search
-                          ->orWhere('coc_status', 'like', '%' . $search . '%');
+        $config = $this->getTabConfig($tab);
+        $search = trim((string) $request->query('search', ''));
+
+        $query = DB::table($config['table']);
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search, $config) {
+                $q->where($config['no_col'], 'like', "%{$search}%")
+                  ->orWhere($config['status_col'], 'like', "%{$search}%");
+
+                if ($config['has_type']) {
+                    $q->orWhere($config['type_col'], 'like', "%{$search}%");
                 }
-            })
-            ->orderBy('coc_id', 'desc')
-            ->paginate(10)
-            ->withQueryString(); // Pinapanatili ang URL parameters sa tuwing lilipat ng page
+                if ($config['has_class']) {
+                    $q->orWhere($config['class_col'], 'like', "%{$search}%");
+                }
+            });
+        }
 
-        return view('coc.index', compact('cocs', 'search'));
+        $items = $query->orderByDesc($config['id_col'])
+            ->paginate(10)
+            ->appends([
+                'tab'    => $tab,
+                'search' => $search,
+            ]);
+
+        if ($request->ajax()) {
+            return view('components.coc-table', [
+                'items'  => $items,
+                'config' => $config,
+                'tab'    => $tab,
+                'search' => $search,
+            ]);
+        }
+
+        return view('coc.index', compact('items', 'config', 'tab', 'search'));
     }
 
     public function checkAvailability(Request $request)
     {
-        try {
-            $start = $request->query('start');
-            $end = $request->query('end');
+        $tab = in_array($request->query('tab'), ['coc', 'policy', 'invoice'], true)
+            ? $request->query('tab')
+            : 'coc';
 
-            if (!$start || !$end) {
-                return response()->json([
-                    'available' => false, 
-                    'message' => 'Kailangan ang start at end series.'
-                ], 400);
-            }
+        $config = $this->getTabConfig($tab);
+        $start = (int) $request->query('start', 0);
+        $end   = (int) $request->query('end', 0);
 
-            // Sinusuri ang buong database anuman ang class para maiwasan ang duplicate coc_no
-            $exists = DB::table('coc_table')
-                ->whereBetween('coc_no', [$start, $end])
-                ->exists();
-
-            if ($exists) {
-                return response()->json([
-                    'available' => false, 
-                    'message' => 'May umiiral na (existing) COC number sa range na ito sa database.'
-                ]);
-            }
-
-            return response()->json([
-                'available' => true,
-                'message' => 'Available ang series range na ito!'
-            ]);
-
-        } catch (\Exception $e) {
+        if ($start <= 0 || $end <= 0 || $start > $end) {
             return response()->json([
                 'available' => false,
-                'message' => 'Backend Error: ' . $e->getMessage()
-            ], 500);
+                'message'   => 'Invalid series range.',
+            ]);
         }
+
+        if (($end - $start + 1) > 5000) {
+            return response()->json([
+                'available' => false,
+                'message'   => 'Maximum of 5,000 series items per batch.',
+            ]);
+        }
+
+        $existing = DB::table($config['table'])
+            ->whereRaw("CAST({$config['no_col']} AS UNSIGNED) BETWEEN ? AND ?", [$start, $end])
+            ->count();
+
+        if ($existing > 0) {
+            return response()->json([
+                'available' => false,
+                'message'   => "{$existing} {$config['label']} number(s) already exist in this range.",
+            ]);
+        }
+
+        return response()->json([
+            'available' => true,
+            'message'   => 'Series range is available.',
+        ]);
     }
 
-    /**
-     * Endpoint para sa pagsusumite ng "Save Series" form
-     */
     public function store(Request $request)
     {
-        $request->validate([
-            'coc_type' => 'required|in:MC,PC,TC,CV',
-            'class' => 'required|in:ISAP,OICP',
-            'series_start' => 'required|integer',
-            'series_end' => 'required|integer|gte:series_start',
-        ]);
+        $tab = in_array($request->input('tab'), ['coc', 'policy', 'invoice'], true)
+            ? $request->input('tab')
+            : 'coc';
 
-        $start = $request->series_start;
-        $end = $request->series_end;
-        $type = $request->coc_type;
-        $class = $request->class;
+        $config = $this->getTabConfig($tab);
 
-        // Sinisigurong walang kaparehong coc_no sa buong database
-        $exists = DB::table('coc_table')
-            ->whereBetween('coc_no', [$start, $end])
-            ->exists();
+        $rules = [
+            'start_no' => ['required', 'numeric', 'min:1'],
+            'end_no'   => ['required', 'numeric', 'gte:start_no'],
+        ];
 
-        if ($exists) {
-            return redirect()->back()->withErrors([
-                'series_start' => 'Hindi natuloy ang pag-save dahil may umiiral nang COC number sa range na ito sa database.'
-            ])->withInput();
+        if ($config['has_type']) {
+            $rules['vehicle_type'] = ['required', 'in:MC,TC,PC,CV'];
+        }
+        if ($config['has_class']) {
+            $rules['class'] = ['required', 'in:ISAP,OICP'];
         }
 
-        $userId = auth()->id();
+        $validated = $request->validate($rules);
 
-        DB::transaction(function () use ($start, $end, $type, $class, $userId) {
-            $data = [];
-            for ($i = $start; $i <= $end; $i++) {
-                $data[] = [
-                    'coc_no' => $i,
-                    'coc_type' => $type,
-                    'class' => $class,
-                    'coc_status' => 'Available',
-                    'created_by' => $userId,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
+        $start = (int) $validated['start_no'];
+        $end   = (int) $validated['end_no'];
+        $padLength = strlen(trim((string) $request->input('start_no')));
 
-                if (count($data) === 500) {
-                    DB::table('coc_table')->insert($data);
-                    $data = [];
-                }
+        if (($end - $start + 1) > 5000) {
+            return back()
+                ->withInput()
+                ->withErrors(['end_no' => 'Maximum of 5,000 series items per batch.']);
+        }
+
+        $now = now();
+        $userId = Auth::id() ?? 1;
+        $rows = [];
+        $insertedCount = 0;
+
+        for ($num = $start; $num <= $end; $num++) {
+            $formattedNo = str_pad((string) $num, $padLength, '0', STR_PAD_LEFT);
+
+            $row = [
+                $config['no_col']     => $formattedNo,
+                $config['status_col'] => 'Available',
+                'created_by'          => $userId,
+                'created_at'          => $now,
+                'updated_at'          => $now,
+            ];
+
+            if ($config['has_type']) {
+                $row[$config['type_col']] = strtoupper($validated['vehicle_type']);
+            }
+            if ($config['has_class']) {
+                $row[$config['class_col']] = strtoupper($validated['class']);
             }
 
-            if (count($data) > 0) {
-                DB::table('coc_table')->insert($data);
-            }
-        });
+            $rows[] = $row;
+        }
 
-        return redirect()->back()->with('success', 'Matagumpay na nagawa ang COC Series!');
+        foreach (array_chunk($rows, 500) as $chunk) {
+            $insertedCount += DB::table($config['table'])->insertOrIgnore($chunk);
+        }
+
+        return redirect()
+            ->route('coc.index', ['tab' => $tab])
+            ->with('success', "{$insertedCount} {$config['label']} series record(s) added.");
     }
 
     public function deleteSeries(Request $request)
     {
-        // 1. Validation ng inputs
-        $request->validate([
-            'delete_start' => 'required|integer',
-            'delete_end' => 'required|integer|gte:delete_start',
+        $tab = in_array($request->input('tab'), ['coc', 'policy', 'invoice'], true)
+            ? $request->input('tab')
+            : 'coc';
+
+        $config = $this->getTabConfig($tab);
+
+        $validated = $request->validate([
+            'start_no' => ['required', 'numeric', 'min:1'],
+            'end_no'   => ['required', 'numeric', 'gte:start_no'],
         ]);
 
-        $start = $request->delete_start;
-        $end = $request->delete_end;
+        $start = (int) $validated['start_no'];
+        $end   = (int) $validated['end_no'];
 
-        // 2. CRITICAL CHECK: May gumamit na ba sa sakop ng range na ito?
-        // Chine-check kung may kahit isang row na may status na 'Used' sa pagitan ng start at end
-        $hasUsedRecords = DB::table('coc_table')
-            ->whereBetween('coc_no', [$start, $end])
-            ->where('coc_status', 'Used')
-            ->exists();
-
-        // Kung may nahanap na 'Used', hihinto dito at babalik sa view kasama ang error message
-        if ($hasUsedRecords) {
-            return redirect()->back()->withErrors([
-                'delete_error' => 'Hindi pwedeng burahin ang seryeng ito dahil may mga COC na nagamit (Used) na sa loob ng range.'
-            ])->withInput();
-        }
-
-        // 3. TRANSACTION: Kung malinis (puro Available), tuluyan nang buburahin
-        $deletedCount = DB::transaction(function () use ($start, $end) {
-            return DB::table('coc_table')
-                ->whereBetween('coc_no', [$start, $end])
-                ->where('coc_status', 'Available') // Double protection
+        try {
+            $deleted = DB::table($config['table'])
+                ->whereRaw("CAST({$config['no_col']} AS UNSIGNED) BETWEEN ? AND ?", [$start, $end])
+                ->whereRaw("UPPER(TRIM({$config['status_col']})) = 'AVAILABLE'")
                 ->delete();
-        });
-
-        // Kung walang nabura (halimbawa, maling serye o hindi umiiral sa DB)
-        if ($deletedCount === 0) {
-            return redirect()->back()->withErrors([
-                'delete_error' => 'Walang nahanap na umiiral na COC numbers sa range na iyong inilagay.'
-            ])->withInput();
+        } catch (QueryException $e) {
+            return redirect()
+                ->route('coc.index', ['tab' => $tab])
+                ->withErrors(['delete_error' => "Cannot delete one or more {$config['label']} records because they are linked to existing transactions."]);
         }
 
-        // 4. SUCCESS: Kapag natapos nang walang error
-        return redirect()->back()->with('success', "Matagumpay na nabura ang {$deletedCount} na mga magkakasunod na COC series sa database!");
+        return redirect()
+            ->route('coc.index', ['tab' => $tab])
+            ->with('success', "{$deleted} available {$config['label']} record(s) deleted.");
     }
 }
