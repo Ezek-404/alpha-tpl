@@ -179,6 +179,7 @@ class CocController extends Controller
 
         $now = now();
         $userId = Auth::id() ?? 1;
+        $defaultAgentId = 12;
         $rows = [];
         $insertedCount = 0;
 
@@ -188,6 +189,7 @@ class CocController extends Controller
             $row = [
                 $config['no_col']     => $formattedNo,
                 $config['status_col'] => 'Available',
+                'agent_id'            => $defaultAgentId,
                 'created_by'          => $userId,
                 'created_at'          => $now,
                 'updated_at'          => $now,
@@ -242,5 +244,167 @@ class CocController extends Controller
         return redirect()
             ->route('coc.index', ['tab' => $tab])
             ->with('success', "{$deleted} available {$config['label']} record(s) deleted.");
+    }
+
+    public function inspectCancelItem(Request $request)
+    {
+        $type = strtolower(trim((string) $request->query('type', '')));
+        $no   = trim((string) $request->query('no', ''));
+
+        if ($no === '' || !in_array($type, ['coc', 'policy', 'or'], true)) {
+            return response()->json([
+                'found' => false,
+            ]);
+        }
+
+        [$table, $noCol, $statusCol] = match ($type) {
+            'coc'    => ['coc_table', 'coc_no', 'coc_status'],
+            'policy' => ['policy_table', 'policy_no', 'policy_status'],
+            'or'     => ['or_table', 'or_no', 'status'],
+        };
+
+        $row = DB::table($table . ' as t')
+            ->leftJoin('agents as a', 't.agent_id', '=', 'a.id')
+            ->whereRaw("TRIM(t.{$noCol}) = ?", [$no])
+            ->select(
+                "t.{$noCol} as item_no",
+                "t.{$statusCol} as status",
+                't.agent_id',
+                'a.name as agent_name'
+            )
+            ->first();
+
+        if (!$row) {
+            return response()->json([
+                'found'   => true,
+                'exists'  => false,
+                'message' => 'NOT FOUND IN DATABASE',
+            ]);
+        }
+
+        $statusVal = strtoupper(trim((string) ($row->status ?? 'AVAILABLE')));
+        $agentLabel = $row->agent_name
+            ? strtoupper(trim((string) $row->agent_name)) . ($row->agent_id ? " (#{$row->agent_id})" : '')
+            : ($row->agent_id ? "AGENT #{$row->agent_id}" : 'UNASSIGNED');
+
+        $canCancel = in_array($statusVal, ['USED', 'ASSIGNED'], true);
+
+        return response()->json([
+            'found'      => true,
+            'exists'     => true,
+            'can_cancel' => $canCancel,
+            'status'     => $statusVal,
+            'agent_name' => $agentLabel,
+            'message'    => "STATUS: {$statusVal} | ASSIGNED TO: {$agentLabel}",
+        ]);
+    }
+
+    public function cancelPolicy(Request $request)
+    {
+        $validated = $request->validate([
+            'coc_no'    => ['required', 'string', 'max:100'],
+            'policy_no' => ['required', 'string', 'max:100'],
+            'or_no'     => ['nullable', 'string', 'max:100'],
+        ], [
+            'coc_no.required'    => 'Kailangan ilagay ang COC Number.',
+            'policy_no.required' => 'Kailangan ilagay ang Policy Number.',
+        ]);
+
+        $cocNo    = trim((string) $validated['coc_no']);
+        $policyNo = trim((string) $validated['policy_no']);
+        $orNo     = isset($validated['or_no']) ? trim((string) $validated['or_no']) : '';
+        $tab      = in_array($request->input('tab'), ['coc', 'policy', 'invoice'], true)
+            ? $request->input('tab')
+            : 'coc';
+
+        DB::beginTransaction();
+
+        try {
+            $cocRow = DB::table('coc_table')
+                ->whereRaw('TRIM(coc_no) = ?', [$cocNo])
+                ->lockForUpdate()
+                ->first();
+
+            if (!$cocRow) {
+                throw new \Exception("Hindi nahanap ang COC Number na {$cocNo} sa coc_table.");
+            }
+
+            $cocStatusUpper = strtoupper(trim((string) ($cocRow->coc_status ?? '')));
+            if (!in_array($cocStatusUpper, ['USED', 'ASSIGNED'], true)) {
+                throw new \Exception("Hindi ma-cancel ang COC {$cocNo} ({$cocRow->coc_status}). Dapat Used o Assigned lang.");
+            }
+
+            $policyRow = DB::table('policy_table')
+                ->whereRaw('TRIM(policy_no) = ?', [$policyNo])
+                ->lockForUpdate()
+                ->first();
+
+            if (!$policyRow) {
+                throw new \Exception("Hindi nahanap ang Policy Number na {$policyNo} sa policy_table.");
+            }
+
+            $policyStatusUpper = strtoupper(trim((string) ($policyRow->policy_status ?? '')));
+            if (!in_array($policyStatusUpper, ['USED', 'ASSIGNED'], true)) {
+                throw new \Exception("Hindi ma-cancel ang Policy {$policyNo} ({$policyRow->policy_status}). Dapat Used o Assigned lang.");
+            }
+
+            $orRow = null;
+            if ($orNo !== '') {
+                $orRow = DB::table('or_table')
+                    ->whereRaw('TRIM(or_no) = ?', [$orNo])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$orRow) {
+                    throw new \Exception("Hindi nahanap ang OR Number na {$orNo} sa or_table.");
+                }
+
+                $orStatusUpper = strtoupper(trim((string) ($orRow->status ?? '')));
+                if (!in_array($orStatusUpper, ['USED', 'ASSIGNED'], true)) {
+                    throw new \Exception("Hindi ma-cancel ang OR {$orNo} ({$orRow->status}). Dapat Used o Assigned lang.");
+                }
+            }
+
+            $now = now();
+
+            DB::table('coc_table')
+                ->where('coc_id', $cocRow->coc_id)
+                ->update([
+                    'coc_status' => 'Cancelled',
+                    'updated_at' => $now,
+                ]);
+
+            DB::table('policy_table')
+                ->where('policy_id', $policyRow->policy_id)
+                ->update([
+                    'policy_status' => 'Cancelled',
+                    'updated_at'    => $now,
+                ]);
+
+            if ($orRow) {
+                DB::table('or_table')
+                    ->where('or_id', $orRow->or_id)
+                    ->update([
+                        'status'     => 'Cancelled',
+                        'updated_at' => $now,
+                    ]);
+            }
+
+            DB::commit();
+
+            $message = "Na-cancel na ang Policy {$policyNo} at COC {$cocNo}" . ($orRow ? " at OR {$orNo}." : ".");
+
+            return redirect()
+                ->route('coc.index', ['tab' => $tab])
+                ->with('success', $message);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return redirect()
+                ->route('coc.index', ['tab' => $tab])
+                ->withInput()
+                ->withErrors(['delete_error' => $e->getMessage()]);
+        }
     }
 }

@@ -25,6 +25,11 @@ class CtplIssuanceController extends Controller
     public function create()
     {
         $provinces = DB::table('provinces')->orderBy('province_name', 'asc')->get();
+
+        if (strtolower(trim((string) auth()->user()?->role)) === 'encoder') {
+            return view('ctpl.encode', compact('provinces'));
+        }
+
         return view('ctpl.issuance', compact('provinces'));
     }
 
@@ -653,5 +658,219 @@ class CtplIssuanceController extends Controller
             ]);
 
         return redirect()->route('ctpl.logs')->with('success', 'Policy has been cancelled successfully.');
+    }
+
+    public function getCocPolicyCategory(Request $request)
+    {
+        $cocNo = trim((string) $request->query('coc_no'));
+        $policyNo = trim((string) $request->query('policy_no'));
+
+        $coc = $cocNo !== ''
+            ? DB::table('coc_table')->where('coc_no', $cocNo)->first()
+            : null;
+
+        $policy = $policyNo !== ''
+            ? DB::table('policy_table')->where('policy_no', $policyNo)->first()
+            : null;
+
+        $raw = strtoupper(trim((string) (
+            $coc->coc_type
+            ?? $coc->class
+            ?? $coc->category
+            ?? $policy->coc_type
+            ?? $policy->policy_type
+            ?? $policy->class
+            ?? $policy->category
+            ?? ''
+        )));
+
+        $category = match (true) {
+            $raw === '' => '',
+            in_array($raw, ['MC', 'MTC'], true) || str_contains($raw, 'MOTORCYCLE') => 'MC',
+            in_array($raw, ['PC', 'PRIVATE CAR', 'CAR'], true)
+                || str_contains($raw, 'SEDAN')
+                || str_contains($raw, 'HATCHBACK')
+                || str_contains($raw, 'UTILITY')
+                || str_contains($raw, 'SUV')
+                || str_contains($raw, 'COUPE')
+                || str_contains($raw, 'PASSENGER') => 'PC',
+            $raw === 'TC' || str_contains($raw, 'TRICYCLE') => 'TC',
+            $raw === 'CV' || str_contains($raw, 'COMMERCIAL') || str_contains($raw, 'TRUCK') || str_contains($raw, 'TRAILER') => 'CV',
+            default => $raw,
+        };
+
+        return response()->json([
+            'found'    => (bool) ($coc || $policy),
+            'raw_type' => $raw,
+            'category' => $category,
+        ]);
+    }
+
+    public function storeEncodedIssuance(Request $request)
+    {
+        $validated = $request->validate([
+            'coc_no'            => 'required|string|max:50',
+            'policy_no'         => 'nullable|string|max:50',
+            'or_no'             => 'nullable|string|max:50',
+            'assured_name'      => 'required|string|max:150',
+            'insured_address'   => 'required|string|max:255',
+            'model'             => 'nullable|string|max:50',
+            'make'              => 'nullable|string|max:50',
+            'series'            => 'nullable|string|max:50',
+            'type_of_body'      => 'required|string|max:50',
+            'color'             => 'nullable|string|max:50',
+            'mv_file_no'        => 'required|string|max:30',
+            'plate_no'          => 'nullable|string|max:30',
+            'serial_chassis_no' => 'nullable|string|max:60',
+            'motor_no'          => 'nullable|string|max:60',
+            'premium_paid'      => 'nullable|string|max:30',
+        ]);
+
+        DB::beginTransaction();
+
+        try {
+            $userId = auth()->id();
+
+            $coc = DB::table('coc_table')
+                ->where('coc_no', trim((string) $validated['coc_no']))
+                ->lockForUpdate()
+                ->first();
+
+            if (!$coc) {
+                throw new \Exception('COC Number does not exist in coc_table.');
+            }
+
+            if (strtolower((string) $coc->coc_status) === 'used') {
+                throw new \Exception('COC Number is already used.');
+            }
+
+            $policyId = null;
+            $policyNoClean = trim((string) ($validated['policy_no'] ?? ''));
+            if ($policyNoClean !== '') {
+                $policyRecord = DB::table('policy_table')
+                    ->where('policy_no', $policyNoClean)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$policyRecord) {
+                    throw new \Exception('Policy Number does not exist in policy_table.');
+                }
+
+                if (strtolower((string) $policyRecord->policy_status) === 'used') {
+                    throw new \Exception('Policy Number is already used.');
+                }
+
+                $policyId = $policyRecord->policy_id;
+            }
+
+            $orId = null;
+            $orNoClean = trim((string) ($validated['or_no'] ?? ''));
+            if ($orNoClean !== '') {
+                $orRecord = DB::table('or_table')
+                    ->where('or_no', $orNoClean)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$orRecord) {
+                    throw new \Exception('OR Number does not exist in or_table.');
+                }
+
+                if (strtolower((string) $orRecord->status) === 'used') {
+                    throw new \Exception('OR Number is already used.');
+                }
+
+                $orId = $orRecord->or_id;
+            }
+
+            $mvFileClean = strtoupper(trim((string) $validated['mv_file_no']));
+            $modelClean = trim((string) ($validated['model'] ?? ''));
+            $seriesClean = trim((string) ($validated['series'] ?? ''));
+            $resolvedSeries = $seriesClean !== '' ? $seriesClean : ($modelClean !== '' ? $modelClean : 'N/A');
+            $yearModel = preg_match('/\b(19\d{2}|20\d{2}|2100)\b/', $modelClean, $m) ? (int) $m[1] : (int) date('Y');
+
+            $vehicle = DB::table('vehicles')
+                ->where('file_no', $mvFileClean)
+                ->first();
+
+            $vehicleData = [
+                'year_model'   => $yearModel,
+                'make'         => strtoupper(trim((string) ($validated['make'] ?? 'N/A'))),
+                'series'       => strtoupper($resolvedSeries),
+                'denomination' => strtoupper(trim((string) $validated['type_of_body'])),
+                'color'        => strtoupper(trim((string) ($validated['color'] ?? 'N/A'))),
+                'plate_no'     => strtoupper(trim((string) ($validated['plate_no'] ?? 'FOR REGISTRATION'))),
+                'chassis_no'   => strtoupper(trim((string) ($validated['serial_chassis_no'] ?? 'N/A'))),
+                'engine_no'    => strtoupper(trim((string) ($validated['motor_no'] ?? 'N/A'))),
+                'updated_at'   => now(),
+            ];
+
+            if ($vehicle) {
+                DB::table('vehicles')
+                    ->where('vehicle_id', $vehicle->vehicle_id)
+                    ->update($vehicleData);
+                $vehicleId = $vehicle->vehicle_id;
+            } else {
+                $vehicleData['file_no'] = $mvFileClean;
+                $vehicleData['created_by'] = $userId;
+                $vehicleData['created_at'] = now();
+                $vehicleId = DB::table('vehicles')->insertGetId($vehicleData);
+            }
+
+            $cleanAmount = (float) preg_replace('/[^\d.]/', '', (string) ($validated['premium_paid'] ?? '0'));
+
+            $transactionId = DB::table('ctpl_issuances')->insertGetId([
+                'assured'      => strtoupper(trim((string) $validated['assured_name'])),
+                'address'      => strtoupper(trim((string) $validated['insured_address'])),
+                'province'     => null,
+                'municipality' => null,
+                'barangay'     => null,
+                'policy_id'    => $policyId,
+                'or_id'        => $orId,
+                'agent'        => strtoupper((string) (auth()->user()?->name ?? 'ENCODER')),
+                'amount'       => $cleanAmount,
+                'coc_id'       => $coc->coc_id,
+                'vehicle_id'   => $vehicleId,
+                'created_by'   => $userId,
+                'created_at'   => now(),
+                'updated_at'   => now(),
+            ]);
+
+            DB::table('coc_table')
+                ->where('coc_id', $coc->coc_id)
+                ->update([
+                    'coc_status' => 'Used',
+                    'updated_at' => now(),
+                ]);
+
+            if ($policyId) {
+                DB::table('policy_table')
+                    ->where('policy_id', $policyId)
+                    ->update([
+                        'policy_status' => 'Used',
+                        'updated_at'    => now(),
+                    ]);
+            }
+
+            if ($orId) {
+                DB::table('or_table')
+                    ->where('or_id', $orId)
+                    ->update([
+                        'status'     => 'Used',
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            DB::commit();
+
+            return redirect()->route('ctpl.show', $transactionId)
+                ->with('success', 'CTPL Issuance saved successfully!');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return redirect()->back()
+                ->withInput()
+                ->with('error', 'Database Error: ' . $e->getMessage());
+        }
     }
 }

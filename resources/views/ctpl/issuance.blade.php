@@ -8,34 +8,41 @@
             display: none;
         }
         input::placeholder {
-            color: #94a3b8;
-            opacity: 1;
+            color: #334155 !important;
+            opacity: 1 !important;
         }
         input:-webkit-autofill,
         input:-webkit-autofill:hover,
         input:-webkit-autofill:focus,
         input:-webkit-autofill:active {
             -webkit-box-shadow: 0 0 0 30px #ffffff inset !important;
-            -webkit-text-fill-color: #0f172a !important;
-            caret-color: #0f172a !important;
+            -webkit-text-fill-color: #000000 !important;
+            caret-color: #000000 !important;
             font-family: inherit !important;
-            font-weight: 700 !important;
+            font-weight: 800 !important;
         }
         .ctpl-field-bold,
         .ctpl-field-bold option,
         .ctpl-field-bold optgroup {
             font-family: inherit !important;
-            font-weight: 700 !important;
+            font-weight: 800 !important;
+            color: #000000;
         }
         .ctpl-field-bold::placeholder {
             font-family: inherit !important;
-            font-weight: 600 !important;
-            color: #94a3b8 !important;
+            font-weight: 700 !important;
+            color: #334155 !important;
+            opacity: 1 !important;
+        }
+        .ctpl-vivid label,
+        .ctpl-vivid span,
+        .ctpl-vivid p {
+            font-weight: 700;
         }
     </style>
 
-    <div class="min-h-screen w-full uppercase"
-         style="background-color: #f8fafc; padding-top: 2rem; padding-bottom: 2.5rem; padding-left: 1.5rem; padding-right: 1.5rem; width: 100%;"
+    <div class="min-h-screen w-full uppercase ctpl-vivid"
+         style="background-color: #ffffff; padding-top: 2rem; padding-bottom: 2.5rem; padding-left: 1.5rem; padding-right: 1.5rem; width: 100%; color: #0f172a;"
          x-data="issuanceData()">
         <div class="w-full" style="width: 100%;">
 
@@ -43,15 +50,15 @@
             @if (session('success') || session('status'))
                 <div id="ctpl-success-banner"
                      class="rounded-md w-full flex items-center justify-between gap-4"
-                     style="background-color: #f0fdf4; border: 2px solid #15803d; color: #15803d; padding: 0.95rem 1.35rem; margin-bottom: 1.25rem;">
-                    <div class="flex items-center gap-2.5 text-xs font-extrabold tracking-wider uppercase">
-                        <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background-color: #15803d;"></span>
+                     style="background-color: #dcfce7; border: 2px solid #15803d; color: #14532d; padding: 0.95rem 1.35rem; margin-bottom: 1.25rem;">
+                    <div class="flex items-center gap-2.5 text-xs font-extrabold tracking-wider uppercase" style="color: #14532d;">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background-color: #14532d;"></span>
                         <span>{{ session('success') ?? session('status') }}</span>
                     </div>
                     <button type="button"
                             onclick="document.getElementById('ctpl-success-banner').remove()"
                             class="text-xs font-extrabold uppercase px-2.5 py-1 rounded cursor-pointer"
-                            style="background-color: #ffffff; color: #15803d; border: 1.5px solid #86efac;">
+                            style="background-color: #ffffff; color: #14532d; border: 1.5px solid #15803d;">
                         CLOSE
                     </button>
                 </div>
@@ -61,8 +68,8 @@
             @if (session('error') || $errors->any())
                 <div id="ctpl-error-banner"
                      class="rounded-md w-full flex items-start justify-between gap-4"
-                     style="background-color: #fef2f2; border: 2px solid #dc2626; color: #991b1b; padding: 0.95rem 1.35rem; margin-bottom: 1.25rem;">
-                    <div class="text-xs font-bold tracking-wider uppercase space-y-1">
+                     style="background-color: #fee2e2; border: 2px solid #b91c1c; color: #7f1d1d; padding: 0.95rem 1.35rem; margin-bottom: 1.25rem;">
+                    <div class="text-xs font-extrabold tracking-wider uppercase space-y-1" style="color: #7f1d1d;">
                         @if (session('error'))
                             <div>{{ session('error') }}</div>
                         @endif
@@ -73,7 +80,7 @@
                     <button type="button"
                             onclick="document.getElementById('ctpl-error-banner').remove()"
                             class="text-xs font-extrabold uppercase px-2.5 py-1 rounded cursor-pointer shrink-0"
-                            style="background-color: #ffffff; color: #991b1b; border: 1.5px solid #fca5a5;">
+                            style="background-color: #ffffff; color: #7f1d1d; border: 1.5px solid #b91c1c;">
                         CLOSE
                     </button>
                 </div>
@@ -81,14 +88,14 @@
 
             <!-- MAIN SINGLE-CARD CONTAINER (FULL WIDTH) -->
             <div class="rounded-md shadow-xs w-full"
-                 style="background-color: #ffffff; border: 2px solid #cbd5e1; width: 100%;">
+                 style="background-color: #ffffff; border: 2px solid #475569; width: 100%;">
 
                 <!-- MAIN CARD HEADER -->
                 <div class="flex items-center justify-between gap-4"
-                     style="padding: 1.05rem 1.65rem; background-color: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
+                     style="padding: 1.05rem 1.65rem; background-color: #f1f5f9; border-bottom: 2px solid #475569;">
                     <div class="flex items-center gap-2.5">
-                        <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #15803d;"></span>
-                        <h1 class="text-sm font-extrabold tracking-wider uppercase" style="color: #15803d; line-height: 1.2;">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #14532d;"></span>
+                        <h1 class="text-sm font-extrabold tracking-wider uppercase" style="color: #14532d; line-height: 1.2;">
                             CTPL ISSUANCE
                         </h1>
                     </div>
@@ -99,16 +106,16 @@
 
                     <!-- Quick Vehicle Search Card -->
                     <div class="rounded-md"
-                         style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.25rem; margin-bottom: 1.5rem;">
+                         style="background-color: #ffffff; border: 2px solid #475569; padding: 1.25rem; margin-bottom: 1.5rem;">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider"
-                            style="color: #15803d; margin-bottom: 0.85rem; line-height: 1.2;">
-                            QUICK VEHICLE SEARCH & AUTOFILL
+                            style="color: #14532d; margin-bottom: 0.85rem; line-height: 1.2;">
+                            QUICK VEHICLE SEARCH &amp; AUTOFILL
                         </h3>
 
                         <div class="flex flex-col sm:flex-row" style="gap: 0.75rem;">
                             <select x-model="searchType"
-                                    class="ctpl-field-bold rounded text-xs font-bold tracking-wider uppercase focus:outline-none sm:w-1/4"
-                                    style="background-color: #ffffff; color: #1e293b; border: 1.5px solid #64748b; padding: 0.55rem 0.75rem;">
+                                    class="ctpl-field-bold rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none sm:w-1/4"
+                                    style="background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.55rem 0.75rem;">
                                 <option value="plate_no">PLATE NUMBER</option>
                                 <option value="file_no">MV FILE NUMBER</option>
                                 <option value="chassis_no">CHASSIS NUMBER</option>
@@ -121,49 +128,49 @@
                                        autofocus
                                        @keydown.enter.prevent="executeSearch()"
                                        placeholder="ENTER VALUE AND PRESS ENTER..."
-                                       class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                       style="background-color: #ffffff; color: #1e293b; border: 1.5px solid #64748b; padding: 0.55rem 0.85rem;">
+                                       class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none"
+                                       style="background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.55rem 0.85rem;">
                             </div>
 
                             <button type="button"
                                     @click="executeSearch()"
                                     :disabled="isSearching"
-                                    class="rounded text-xs font-bold tracking-wider uppercase whitespace-nowrap transition disabled:opacity-50"
+                                    class="rounded text-xs font-extrabold tracking-wider uppercase whitespace-nowrap transition disabled:opacity-50"
                                     style="background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; padding: 0.55rem 1.25rem;">
                                 <span x-text="isSearching ? 'SEARCHING...' : 'SEARCH'"></span>
                             </button>
                         </div>
 
-                        <p x-show="isSearching" class="text-xs font-semibold tracking-wider uppercase" style="color: #b45309; margin-top: 0.6rem;">
+                        <p x-show="isSearching" class="text-xs font-extrabold tracking-wider uppercase" style="color: #92400e; margin-top: 0.6rem;">
                             SEARCHING VEHICLE...
                         </p>
-                        <p x-show="searchError" x-text="searchError.toUpperCase()" class="text-xs font-bold tracking-wider uppercase" style="color: #b91c1c; margin-top: 0.6rem;"></p>
+                        <p x-show="searchError" x-text="searchError.toUpperCase()" class="text-xs font-extrabold tracking-wider uppercase" style="color: #7f1d1d; margin-top: 0.6rem;"></p>
 
                         <div x-show="searchResults.length > 0"
-                             style="margin-top: 0.9rem; border-top: 1.5px solid #94a3b8; padding-top: 0.9rem;">
-                            <p class="text-xs font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.6rem;">
+                             style="margin-top: 0.9rem; border-top: 1.5px solid #475569; padding-top: 0.9rem;">
+                            <p class="text-xs font-extrabold tracking-wider uppercase" style="color: #0f172a; margin-bottom: 0.6rem;">
                                 SELECT A VEHICLE TO AUTOFILL THE FORM:
                             </p>
                             <div class="max-h-48 overflow-y-auto" style="display: flex; flex-direction: column; gap: 0.5rem;">
                                 <template x-for="item in searchResults" :key="item.vehicle_id || item.plate_no">
                                     <div @click="selectVehicle(item)"
                                          class="rounded cursor-pointer flex justify-between items-center transition"
-                                         style="background-color: #f8fafc; border: 1.5px solid #64748b; padding: 0.65rem 0.9rem;">
+                                         style="background-color: #f8fafc; border: 1.5px solid #475569; padding: 0.65rem 0.9rem;">
                                         <div>
                                             <div>
-                                                <span class="text-xs font-bold tracking-wider uppercase"
-                                                      style="color: #15803d;"
+                                                <span class="text-xs font-extrabold tracking-wider uppercase"
+                                                      style="color: #14532d;"
                                                       x-text="(item.plate_no || item.file_no || '').toUpperCase()"></span>
-                                                <span class="text-xs font-bold tracking-wider uppercase"
-                                                      style="color: #1e293b; margin-left: 0.5rem;"
+                                                <span class="text-xs font-extrabold tracking-wider uppercase"
+                                                      style="color: #0f172a; margin-left: 0.5rem;"
                                                       x-text="((item.year_model ? item.year_model + ' - ' : '') + (item.make || '') + ' ' + (item.series || '')).toUpperCase()"></span>
                                             </div>
-                                            <span class="text-[11px] font-medium tracking-wide block uppercase"
-                                                  style="color: #475569; margin-top: 0.15rem;"
+                                            <span class="text-[11px] font-bold tracking-wide block uppercase"
+                                                  style="color: #0f172a; margin-top: 0.15rem;"
                                                   x-text="('ASSURED: ' + (item.assured || 'N/A') + (item.address ? ' | ADDRESS: ' + item.address : '')).toUpperCase()"></span>
                                         </div>
-                                        <span class="text-[11px] font-bold tracking-wider uppercase rounded whitespace-nowrap"
-                                              style="background-color: #f0fdf4; color: #15803d; border: 1.5px solid #86efac; padding: 0.25rem 0.65rem;">
+                                        <span class="text-[11px] font-extrabold tracking-wider uppercase rounded whitespace-nowrap"
+                                              style="background-color: #dcfce7; color: #14532d; border: 1.5px solid #15803d; padding: 0.25rem 0.65rem;">
                                             SELECT
                                         </span>
                                     </div>
@@ -183,32 +190,32 @@
 
                         <!-- COLUMN 1: Assured Details -->
                         <div class="lg:col-span-4 rounded-md min-h-[460px]"
-                             style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem; display: flex; flex-direction: column; gap: 1rem;">
+                             style="background-color: #ffffff; border: 2px solid #475569; padding: 1.35rem; display: flex; flex-direction: column; gap: 1rem;">
                             <h3 class="text-xs font-extrabold tracking-wider uppercase"
-                                style="color: #15803d; border-bottom: 1.5px solid #94a3b8; padding-bottom: 0.65rem; line-height: 1.2;">
+                                style="color: #14532d; border-bottom: 1.5px solid #475569; padding-bottom: 0.65rem; line-height: 1.2;">
                                 1. ASSURED DETAILS
                             </h3>
 
                             <div>
-                                <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">ASSURED NAME</label>
+                                <label class="block text-[11px] font-extrabold tracking-wider uppercase" style="color: #0f172a; margin-bottom: 0.35rem;">ASSURED NAME</label>
                                 <input type="text" name="assured" x-model="assured_name" maxlength="100" required placeholder="JUANA DELA CRUZ"
-                                       class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                       style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;">
+                                       class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none"
+                                       style="background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;">
                             </div>
 
                             <div>
-                                <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">HOUSE NO. / STREET / SUBDV</label>
+                                <label class="block text-[11px] font-extrabold tracking-wider uppercase" style="color: #0f172a; margin-bottom: 0.35rem;">HOUSE NO. / STREET / SUBDV</label>
                                 <input type="text" name="address" x-model="address" maxlength="250" required placeholder="HOUSE NO. / STREET"
-                                       class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none"
-                                       style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;">
+                                       class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none"
+                                       style="background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;">
                             </div>
 
                             <!-- Province Dropdown -->
                             <div>
-                                <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">PROVINCE</label>
+                                <label class="block text-[11px] font-extrabold tracking-wider uppercase" style="color: #0f172a; margin-bottom: 0.35rem;">PROVINCE</label>
                                 <select x-model="selectedProvinceId" @change="handleProvinceChange()"
-                                        class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none cursor-pointer"
-                                        style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;" required>
+                                        class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none cursor-pointer"
+                                        style="background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;" required>
                                     <option value="">SELECT PROVINCE...</option>
                                     <template x-for="prov in provinces" :key="prov.id">
                                         <option :value="prov.id" x-text="(prov.province_name || '').toUpperCase()"></option>
@@ -219,13 +226,13 @@
 
                             <!-- Municipality / City Dropdown -->
                             <div>
-                                <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">
+                                <label class="block text-[11px] font-extrabold tracking-wider uppercase" style="color: #0f172a; margin-bottom: 0.35rem;">
                                     MUNICIPALITY / CITY
-                                    <span x-show="loadingMunicipalities" class="text-[10px] font-bold uppercase" style="color: #b45309; margin-left: 0.25rem;">(LOADING...)</span>
+                                    <span x-show="loadingMunicipalities" class="text-[10px] font-extrabold uppercase" style="color: #92400e; margin-left: 0.25rem;">(LOADING...)</span>
                                 </label>
                                 <select x-model="selectedMunicipalityId" @change="handleMunicipalityChange()" :disabled="!selectedProvinceId || loadingMunicipalities"
-                                        class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none cursor-pointer disabled:opacity-50"
-                                        style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;" required>
+                                        class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none cursor-pointer disabled:opacity-60"
+                                        style="background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;" required>
                                     <option value="" x-text="loadingMunicipalities ? 'LOADING MUNICIPALITIES...' : 'SELECT MUNICIPALITY...'"></option>
                                     <template x-for="mun in municipalities" :key="mun.id">
                                         <option :value="mun.id" x-text="(mun.municipality_name || '').toUpperCase()"></option>
@@ -236,13 +243,13 @@
 
                             <!-- Barangay Dropdown -->
                             <div>
-                                <label class="block text-[11px] font-semibold tracking-wider uppercase" style="color: #475569; margin-bottom: 0.35rem;">
+                                <label class="block text-[11px] font-extrabold tracking-wider uppercase" style="color: #0f172a; margin-bottom: 0.35rem;">
                                     BARANGAY
-                                    <span x-show="loadingBarangays" class="text-[10px] font-bold uppercase" style="color: #b45309; margin-left: 0.25rem;">(LOADING...)</span>
+                                    <span x-show="loadingBarangays" class="text-[10px] font-extrabold uppercase" style="color: #92400e; margin-left: 0.25rem;">(LOADING...)</span>
                                 </label>
                                 <select x-model="selectedBarangayId" @change="handleBarangayChange()" :disabled="!selectedMunicipalityId || loadingBarangays"
-                                        class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none cursor-pointer disabled:opacity-50"
-                                        style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;" required>
+                                        class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none cursor-pointer disabled:opacity-60"
+                                        style="background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;" required>
                                     <option value="" x-text="loadingBarangays ? 'LOADING BARANGAYS...' : 'SELECT BARANGAY...'"></option>
                                     <option value="-">-</option>
                                     <template x-for="brgy in barangays" :key="brgy.id">
@@ -256,116 +263,116 @@
                         <!-- COLUMN 2: Vehicle Specification -->
                         <div class="lg:col-span-5 rounded-md min-h-[460px] transition-all duration-200"
                              :style="!isSection1Valid()
-                                 ? 'background-color: #f1f5f9; border: 2px solid #64748b; padding: 1.35rem; display: flex; flex-direction: column; gap: 1rem; cursor: not-allowed;'
-                                 : 'background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem; display: flex; flex-direction: column; gap: 1rem;'">
+                                 ? 'background-color: #f1f5f9; border: 2px solid #475569; padding: 1.35rem; display: flex; flex-direction: column; gap: 1rem; cursor: not-allowed;'
+                                 : 'background-color: #ffffff; border: 2px solid #475569; padding: 1.35rem; display: flex; flex-direction: column; gap: 1rem;'">
                             <div class="flex items-center justify-between"
-                                 style="border-bottom: 1.5px solid #94a3b8; padding-bottom: 0.65rem;">
+                                 style="border-bottom: 1.5px solid #475569; padding-bottom: 0.65rem;">
                                 <h3 class="text-xs font-extrabold tracking-wider uppercase"
-                                    style="color: #15803d; line-height: 1.2;">
+                                    style="color: #14532d; line-height: 1.2;">
                                     2. VEHICLE SPECIFICATION
                                 </h3>
                                 <span x-show="!isSection1Valid()"
                                       class="text-[10px] font-extrabold tracking-wider uppercase rounded"
-                                      style="background-color: #e2e8f0; color: #475569; padding: 0.2rem 0.5rem;">
+                                      style="background-color: #e2e8f0; color: #0f172a; border: 1px solid #475569; padding: 0.2rem 0.5rem;">
                                     COMPLETE SECTION 1 FIRST
                                 </span>
                             </div>
 
                             <div class="grid grid-cols-2" style="gap: 1rem;">
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">YEAR MODEL</label>
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">YEAR MODEL</label>
                                     <input type="number" name="year_model" x-model="year_model" min="1900" max="2100"
                                            :disabled="!isSection1Valid()" required placeholder="E.G. 2026"
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                            :style="!isSection1Valid()
-                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
+                                               ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">MAKE</label>
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">MAKE</label>
                                     <input type="text" name="make" x-model="make" maxlength="50"
                                            :disabled="!isSection1Valid()" required placeholder="TOYOTA"
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                            :style="!isSection1Valid()
-                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
+                                               ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">SERIES</label>
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">SERIES</label>
                                     <input type="text" name="series" x-model="series" maxlength="50"
                                            :disabled="!isSection1Valid()" required placeholder="VIOS"
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                            :style="!isSection1Valid()
-                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
+                                               ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">COLOR</label>
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">COLOR</label>
                                     <input type="text" name="color" x-model="color" maxlength="50"
                                            :disabled="!isSection1Valid()" required placeholder="BLACK"
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                            :style="!isSection1Valid()
-                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
+                                               ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'">
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-2" style="gap: 1rem;">
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">MV FILE</label>
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">MV FILE</label>
                                     <input type="text" autocomplete="off" name="mv_file" x-model="mv_file" maxlength="15"
                                            :disabled="!isSection1Valid()" required placeholder="MV FILE NO."
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                            :style="!isSection1Valid()
-                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
+                                               ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">PLATE NUMBER</label>
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">PLATE NUMBER</label>
                                     <input type="text" autocomplete="off" name="plate_no" x-model="plate_no" maxlength="7"
                                            :disabled="!isSection1Valid()" required placeholder="PLATE NO."
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                            :style="!isSection1Valid()
-                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
+                                               ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">CHASSIS NUMBER</label>
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">CHASSIS NUMBER</label>
                                     <input type="text" autocomplete="off" name="chassis_no" x-model="chassis_no" maxlength="30"
                                            :disabled="!isSection1Valid()" required placeholder="CHASSIS NO."
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                            :style="!isSection1Valid()
-                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
+                                               ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">ENGINE NUMBER</label>
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">ENGINE NUMBER</label>
                                     <input type="text" autocomplete="off" name="engine_no" x-model="engine_no" maxlength="30"
                                            :disabled="!isSection1Valid()" required placeholder="ENGINE NO."
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                            :style="!isSection1Valid()
-                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
+                                               ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'">
                                 </div>
                             </div>
 
                             <div>
-                                <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                       :style="!isSection1Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">DENOMINATION</label>
+                                <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                       style="color: #0f172a; margin-bottom: 0.35rem;">DENOMINATION</label>
                                 <select name="denomination" x-model="denomination" @change="updateClassification()"
                                         :disabled="!isSection1Valid()" required
-                                        class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                        class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                         :style="!isSection1Valid()
-                                            ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                            : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
+                                            ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                            : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'">
                                     <option value="" disabled selected>SELECT DENOMINATION...</option>
                                     <optgroup label="MOTORCYCLE">
                                         <option value="MC">MC</option>
@@ -395,13 +402,13 @@
                         <!-- COLUMN 3: Allocation and Payment -->
                         <div class="lg:col-span-3 rounded-md min-h-[460px] flex flex-col justify-between transition-all duration-200"
                              :style="!isSection1And2Valid()
-                                 ? 'background-color: #f1f5f9; border: 2px solid #64748b; padding: 1.35rem; cursor: not-allowed;'
-                                 : 'background-color: #ffffff; border: 2px solid #64748b; padding: 1.35rem;'">
+                                 ? 'background-color: #f1f5f9; border: 2px solid #475569; padding: 1.35rem; cursor: not-allowed;'
+                                 : 'background-color: #ffffff; border: 2px solid #475569; padding: 1.35rem;'">
                             <div style="display: flex; flex-direction: column; gap: 1rem;">
-                                <div style="border-bottom: 1.5px solid #94a3b8; padding-bottom: 0.65rem;">
+                                <div style="border-bottom: 1.5px solid #475569; padding-bottom: 0.65rem;">
                                     <h3 class="text-xs font-extrabold tracking-wider uppercase flex items-center gap-1.5"
-                                        style="color: #15803d; line-height: 1.2;">
-                                        <svg class="w-4 h-4 shrink-0" style="color: #15803d;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        style="color: #14532d; line-height: 1.2;">
+                                        <svg class="w-4 h-4 shrink-0" style="color: #14532d;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                                         </svg>
                                         3. ALLOCATION AND PAYMENT
@@ -409,16 +416,16 @@
                                 </div>
 
                                 <template x-if="last_transaction_date">
-                                    <span class="text-[11px] font-semibold tracking-wider uppercase rounded flex items-center gap-1.5"
-                                          style="color: #475569; background-color: #ffffff; border: 1.5px solid #64748b; padding: 0.45rem 0.7rem;">
+                                    <span class="text-[11px] font-extrabold tracking-wider uppercase rounded flex items-center gap-1.5"
+                                          style="color: #0f172a; background-color: #ffffff; border: 1.5px solid #475569; padding: 0.45rem 0.7rem;">
                                         <span>LAST TRANSACTION:</span>
-                                        <span class="font-bold" style="color: #15803d;" x-text="(last_transaction_date || '').toUpperCase()"></span>
+                                        <span class="font-extrabold" style="color: #14532d;" x-text="(last_transaction_date || '').toUpperCase()"></span>
                                     </span>
                                 </template>
 
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1And2Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">
                                         COC NUMBER
                                     </label>
                                     <input type="text" autocomplete="off"
@@ -430,85 +437,85 @@
                                            :disabled="!isSection1And2Valid()"
                                            required
                                            placeholder="E.G. 12345678"
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                            :style="!isSection1And2Valid()
-                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                               : (cocError ? 'background-color: #ffffff; color: #b91c1c; border: 1.5px solid #fca5a5; padding: 0.5rem 0.75rem;' : (isCocVerified ? 'background-color: #ffffff; color: #15803d; border: 1.5px solid #86efac; padding: 0.5rem 0.75rem;' : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'))">
+                                               ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                               : (cocError ? 'background-color: #ffffff; color: #7f1d1d; border: 1.5px solid #b91c1c; padding: 0.5rem 0.75rem;' : (isCocVerified ? 'background-color: #ffffff; color: #14532d; border: 1.5px solid #15803d; padding: 0.5rem 0.75rem;' : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'))">
 
-                                    <p x-show="cocValidating" class="text-[10px] font-semibold tracking-wider uppercase" style="color: #b45309; margin-top: 0.3rem;">
+                                    <p x-show="cocValidating" class="text-[10px] font-extrabold tracking-wider uppercase" style="color: #92400e; margin-top: 0.3rem;">
                                         VERIFYING AVAILABILITY...
                                     </p>
-                                    <p x-show="cocError" x-text="(cocError || '').toUpperCase()" class="text-[10px] font-bold tracking-wider uppercase" style="color: #b91c1c; margin-top: 0.3rem;"></p>
-                                    <p x-show="isCocVerified" class="text-[10px] font-bold tracking-wider uppercase" style="color: #15803d; margin-top: 0.3rem;">
+                                    <p x-show="cocError" x-text="(cocError || '').toUpperCase()" class="text-[10px] font-extrabold tracking-wider uppercase" style="color: #7f1d1d; margin-top: 0.3rem;"></p>
+                                    <p x-show="isCocVerified" class="text-[10px] font-extrabold tracking-wider uppercase" style="color: #14532d; margin-top: 0.3rem;">
                                         ✓ COC IS VALID AND AVAILABLE FOR THIS VEHICLE TYPE.
                                     </p>
                                 </div>
 
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1And2Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">
                                         POLICY NUMBER
                                     </label>
                                     <input type="text" autocomplete="off" name="policy_no" x-model="policy_no" @input="filterNumbers('policy_no')" maxlength="8" :disabled="!isSection1And2Valid()" required placeholder="E.G. 976503"
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                            :style="!isSection1And2Valid()
-                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                               : (policyError ? 'background-color: #ffffff; color: #b91c1c; border: 1.5px solid #fca5a5; padding: 0.5rem 0.75rem;' : (isPolicyVerified ? 'background-color: #ffffff; color: #15803d; border: 1.5px solid #86efac; padding: 0.5rem 0.75rem;' : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'))">
+                                               ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                               : (policyError ? 'background-color: #ffffff; color: #7f1d1d; border: 1.5px solid #b91c1c; padding: 0.5rem 0.75rem;' : (isPolicyVerified ? 'background-color: #ffffff; color: #14532d; border: 1.5px solid #15803d; padding: 0.5rem 0.75rem;' : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'))">
 
-                                    <p x-show="policyValidating" class="text-[10px] font-semibold tracking-wider uppercase" style="color: #b45309; margin-top: 0.3rem;">
+                                    <p x-show="policyValidating" class="text-[10px] font-extrabold tracking-wider uppercase" style="color: #92400e; margin-top: 0.3rem;">
                                         CHECKING POLICY AVAILABILITY...
                                     </p>
-                                    <p x-show="policyError" x-text="(policyError || '').toUpperCase()" class="text-[10px] font-bold tracking-wider uppercase" style="color: #b91c1c; margin-top: 0.3rem;"></p>
-                                    <p x-show="isPolicyVerified" class="text-[10px] font-bold tracking-wider uppercase" style="color: #15803d; margin-top: 0.3rem;">
+                                    <p x-show="policyError" x-text="(policyError || '').toUpperCase()" class="text-[10px] font-extrabold tracking-wider uppercase" style="color: #7f1d1d; margin-top: 0.3rem;"></p>
+                                    <p x-show="isPolicyVerified" class="text-[10px] font-extrabold tracking-wider uppercase" style="color: #14532d; margin-top: 0.3rem;">
                                         ✓ POLICY NUMBER IS AVAILABLE AND UNIQUE.
                                     </p>
                                 </div>
 
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1And2Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">
                                         OR / INVOICE NUMBER
                                     </label>
                                     <input type="text" autocomplete="off" name="or_no" x-model="or_no" @input="filterNumbers('or_no')" maxlength="20" :disabled="!isSection1And2Valid()" required placeholder="E.G. 3219251"
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                            :style="!isSection1And2Valid()
-                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                               : (orError ? 'background-color: #ffffff; color: #b91c1c; border: 1.5px solid #fca5a5; padding: 0.5rem 0.75rem;' : (isOrVerified ? 'background-color: #ffffff; color: #15803d; border: 1.5px solid #86efac; padding: 0.5rem 0.75rem;' : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'))">
+                                               ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                               : (orError ? 'background-color: #ffffff; color: #7f1d1d; border: 1.5px solid #b91c1c; padding: 0.5rem 0.75rem;' : (isOrVerified ? 'background-color: #ffffff; color: #14532d; border: 1.5px solid #15803d; padding: 0.5rem 0.75rem;' : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'))">
 
-                                    <p x-show="orValidating" class="text-[10px] font-semibold tracking-wider uppercase" style="color: #b45309; margin-top: 0.3rem;">
+                                    <p x-show="orValidating" class="text-[10px] font-extrabold tracking-wider uppercase" style="color: #92400e; margin-top: 0.3rem;">
                                         CHECKING OR AVAILABILITY...
                                     </p>
-                                    <p x-show="orError" x-text="(orError || '').toUpperCase()" class="text-[10px] font-bold tracking-wider uppercase" style="color: #b91c1c; margin-top: 0.3rem;"></p>
-                                    <p x-show="isOrVerified" class="text-[10px] font-bold tracking-wider uppercase" style="color: #15803d; margin-top: 0.3rem;">
+                                    <p x-show="orError" x-text="(orError || '').toUpperCase()" class="text-[10px] font-extrabold tracking-wider uppercase" style="color: #7f1d1d; margin-top: 0.3rem;"></p>
+                                    <p x-show="isOrVerified" class="text-[10px] font-extrabold tracking-wider uppercase" style="color: #14532d; margin-top: 0.3rem;">
                                         ✓ OR / INVOICE NUMBER IS AVAILABLE.
                                     </p>
                                 </div>
 
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1And2Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">
                                         AGENT NAME
                                     </label>
                                     <input type="text" name="agent" x-model="agent" :disabled="!isSection1And2Valid()" required placeholder="E.G. TS NA"
-                                           class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                           class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                            :style="!isSection1And2Valid()
-                                               ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem;'
-                                               : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'">
+                                               ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem;'
+                                               : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem;'">
                                 </div>
 
                                 <div>
-                                    <label class="block text-[11px] font-semibold tracking-wider uppercase"
-                                           :style="!isSection1And2Valid() ? 'color: #64748b; margin-bottom: 0.35rem;' : 'color: #475569; margin-bottom: 0.35rem;'">
+                                    <label class="block text-[11px] font-extrabold tracking-wider uppercase"
+                                           style="color: #0f172a; margin-bottom: 0.35rem;">
                                         AMOUNT PAID (PREMIUM)
                                     </label>
                                     <div class="relative">
-                                        <span class="absolute inset-y-0 left-0 flex items-center text-xs font-bold"
-                                              :style="!isSection1And2Valid() ? 'color: #64748b; padding-left: 0.75rem;' : 'color: #475569; padding-left: 0.75rem;'">₱</span>
+                                        <span class="absolute inset-y-0 left-0 flex items-center text-xs font-extrabold"
+                                              style="color: #000000; padding-left: 0.75rem;">₱</span>
                                         <input type="number" autocomplete="off" step="0.01" name="amount" x-model="amount" :disabled="!isSection1And2Valid()" required placeholder="1,050.00"
-                                               class="ctpl-field-bold w-full rounded text-xs font-bold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
+                                               class="ctpl-field-bold w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none disabled:cursor-not-allowed"
                                                :style="!isSection1And2Valid()
-                                                   ? 'background-color: #e2e8f0; color: #64748b; border: 1.5px solid #94a3b8; padding: 0.5rem 0.75rem 0.5rem 1.75rem;'
-                                                   : 'background-color: #ffffff; color: #0f172a; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem 0.5rem 1.75rem;'">
+                                                   ? 'background-color: #e2e8f0; color: #334155; border: 1.5px solid #64748b; padding: 0.5rem 0.75rem 0.5rem 1.75rem;'
+                                                   : 'background-color: #ffffff; color: #000000; border: 1.5px solid #475569; padding: 0.5rem 0.75rem 0.5rem 1.75rem;'">
                                     </div>
                                 </div>
 
@@ -516,7 +523,7 @@
                                     <button type="submit" :disabled="!isFormValid() || isSubmitting"
                                             class="w-full rounded text-xs font-extrabold tracking-wider uppercase transition disabled:cursor-not-allowed cursor-pointer"
                                             :style="(!isFormValid() || isSubmitting)
-                                                ? 'background-color: #cbd5e1; color: #64748b; border: 1.5px solid #64748b; padding: 0.65rem 1rem;'
+                                                ? 'background-color: #cbd5e1; color: #1e293b; border: 1.5px solid #475569; padding: 0.65rem 1rem;'
                                                 : 'background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; padding: 0.65rem 1rem;'">
                                         <span x-text="isSubmitting ? 'ISSUING POLICY...' : 'ISSUE CTPL POLICY'"></span>
                                     </button>
@@ -542,12 +549,12 @@
             <div class="absolute inset-0" @click="if (!isSubmitting) showConfirmModal = false"></div>
 
             <div class="relative w-full max-w-md rounded-md overflow-hidden z-10"
-                 style="background-color: #ffffff; border: 2px solid #64748b; box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.25);">
+                 style="background-color: #ffffff; border: 2px solid #475569; box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.25);">
 
                 <div class="flex items-center justify-between"
-                     style="padding: 0.95rem 1.35rem; background-color: #f1f5f9; border-bottom: 2px solid #64748b;">
+                     style="padding: 0.95rem 1.35rem; background-color: #f1f5f9; border-bottom: 2px solid #475569;">
                     <div class="flex items-center gap-2">
-                        <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #15803d;"></span>
+                        <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #14532d;"></span>
                         <h3 class="text-xs font-extrabold tracking-wider uppercase" style="color: #14532d;">
                             CONFIRM CTPL POLICY ISSUANCE
                         </h3>
@@ -555,60 +562,60 @@
                     <button type="button"
                             @click="if (!isSubmitting) showConfirmModal = false"
                             class="text-base font-extrabold leading-none cursor-pointer"
-                            style="color: #334155;">&times;</button>
+                            style="color: #0f172a;">&times;</button>
                 </div>
 
                 <div style="padding: 1.25rem 1.35rem;">
-                    <p class="text-xs font-bold tracking-wider uppercase rounded"
-                       style="background-color: #f0fdf4; color: #14532d; border: 1.5px solid #86efac; padding: 0.65rem 0.85rem; margin-bottom: 1rem;">
+                    <p class="text-xs font-extrabold tracking-wider uppercase rounded"
+                       style="background-color: #dcfce7; color: #14532d; border: 1.5px solid #15803d; padding: 0.65rem 0.85rem; margin-bottom: 1rem;">
                         PLEASE VERIFY THE DETAILS BELOW BEFORE ISSUING THIS CTPL POLICY:
                     </p>
 
-                    <div class="rounded overflow-hidden" style="border: 1.5px solid #94a3b8;">
+                    <div class="rounded overflow-hidden" style="border: 1.5px solid #475569;">
                         <div class="flex justify-between items-center text-xs"
-                             style="padding: 0.55rem 0.85rem; background-color: #ffffff; border-bottom: 1px solid #e2e8f0;">
-                            <span class="font-bold" style="color: #475569;">ASSURED NAME:</span>
-                            <span class="font-extrabold text-right" style="color: #0f172a;" x-text="(assured_name || '').toUpperCase()"></span>
+                             style="padding: 0.55rem 0.85rem; background-color: #ffffff; border-bottom: 1px solid #cbd5e1;">
+                            <span class="font-extrabold" style="color: #0f172a;">ASSURED NAME:</span>
+                            <span class="font-extrabold text-right" style="color: #000000;" x-text="(assured_name || '').toUpperCase()"></span>
                         </div>
                         <div class="flex justify-between items-center text-xs"
-                             style="padding: 0.55rem 0.85rem; background-color: #f8fafc; border-bottom: 1px solid #e2e8f0;">
-                            <span class="font-bold" style="color: #475569;">VEHICLE / PLATE:</span>
-                            <span class="font-extrabold text-right" style="color: #0f172a;" x-text="((make || '') + ' ' + (series || '') + ' (' + (plate_no || '') + ')').toUpperCase()"></span>
+                             style="padding: 0.55rem 0.85rem; background-color: #f8fafc; border-bottom: 1px solid #cbd5e1;">
+                            <span class="font-extrabold" style="color: #0f172a;">VEHICLE / PLATE:</span>
+                            <span class="font-extrabold text-right" style="color: #000000;" x-text="((make || '') + ' ' + (series || '') + ' (' + (plate_no || '') + ')').toUpperCase()"></span>
                         </div>
                         <div class="flex justify-between items-center text-xs"
-                             style="padding: 0.55rem 0.85rem; background-color: #ffffff; border-bottom: 1px solid #e2e8f0;">
-                            <span class="font-bold" style="color: #475569;">COC NUMBER:</span>
+                             style="padding: 0.55rem 0.85rem; background-color: #ffffff; border-bottom: 1px solid #cbd5e1;">
+                            <span class="font-extrabold" style="color: #0f172a;">COC NUMBER:</span>
                             <span class="font-extrabold" style="color: #14532d;" x-text="coc_no"></span>
                         </div>
                         <div class="flex justify-between items-center text-xs"
-                             style="padding: 0.55rem 0.85rem; background-color: #f8fafc; border-bottom: 1px solid #e2e8f0;">
-                            <span class="font-bold" style="color: #475569;">POLICY NUMBER:</span>
+                             style="padding: 0.55rem 0.85rem; background-color: #f8fafc; border-bottom: 1px solid #cbd5e1;">
+                            <span class="font-extrabold" style="color: #0f172a;">POLICY NUMBER:</span>
                             <span class="font-extrabold" style="color: #14532d;" x-text="policy_no"></span>
                         </div>
                         <div class="flex justify-between items-center text-xs"
-                             style="padding: 0.55rem 0.85rem; background-color: #ffffff; border-bottom: 1px solid #e2e8f0;">
-                            <span class="font-bold" style="color: #475569;">OR NUMBER:</span>
+                             style="padding: 0.55rem 0.85rem; background-color: #ffffff; border-bottom: 1px solid #cbd5e1;">
+                            <span class="font-extrabold" style="color: #0f172a;">OR NUMBER:</span>
                             <span class="font-extrabold" style="color: #14532d;" x-text="or_no"></span>
                         </div>
                         <div class="flex justify-between items-center text-xs"
-                             style="padding: 0.55rem 0.85rem; background-color: #f8fafc; border-bottom: 1px solid #e2e8f0;">
-                            <span class="font-bold" style="color: #475569;">AGENT:</span>
-                            <span class="font-extrabold" style="color: #0f172a;" x-text="(agent || '').toUpperCase()"></span>
+                             style="padding: 0.55rem 0.85rem; background-color: #f8fafc; border-bottom: 1px solid #cbd5e1;">
+                            <span class="font-extrabold" style="color: #0f172a;">AGENT:</span>
+                            <span class="font-extrabold" style="color: #000000;" x-text="(agent || '').toUpperCase()"></span>
                         </div>
                         <div class="flex justify-between items-center text-xs"
                              style="padding: 0.55rem 0.85rem; background-color: #ffffff;">
-                            <span class="font-bold" style="color: #475569;">AMOUNT PAID:</span>
+                            <span class="font-extrabold" style="color: #0f172a;">AMOUNT PAID:</span>
                             <span class="font-extrabold" style="color: #14532d;" x-text="'₱ ' + Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
                         </div>
                     </div>
 
                     <div class="flex justify-end items-center"
-                         style="gap: 0.65rem; margin-top: 1.25rem; padding-top: 0.95rem; border-top: 2px solid #cbd5e1;">
+                         style="gap: 0.65rem; margin-top: 1.25rem; padding-top: 0.95rem; border-top: 2px solid #475569;">
                         <button type="button"
                                 @click="showConfirmModal = false"
                                 :disabled="isSubmitting"
                                 class="rounded text-xs font-extrabold tracking-wider uppercase cursor-pointer disabled:opacity-50"
-                                style="background-color: #f8fafc; color: #334155; border: 1.5px solid #64748b; padding: 0.55rem 1rem;">
+                                style="background-color: #e2e8f0; color: #0f172a; border: 1.5px solid #475569; padding: 0.55rem 1rem;">
                             CANCEL
                         </button>
                         <button type="button"

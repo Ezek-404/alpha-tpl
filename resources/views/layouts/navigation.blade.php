@@ -19,6 +19,7 @@
                     @php
                         $isDashboard = request()->routeIs('dashboard');
                         $isCoc       = request()->routeIs('coc.index');
+                        $isOrders    = request()->routeIs('orders.*');
                         $isIssuance  = request()->routeIs('ctpl.issuance');
                         $isLogs      = request()->routeIs('ctpl.logs') || request()->routeIs('ctpl.show') || request()->is('ctpl-issuance/*/result');
                     @endphp
@@ -34,6 +35,12 @@
                            style="padding: 0.55rem 1.05rem; border-radius: 0.375rem; font-size: 0.75rem; letter-spacing: 0.06em; {{ $isCoc ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'background-color: transparent; color: #166534; font-weight: 600;' }}"
                            class="transition duration-150 whitespace-nowrap">
                             {{ __('COC MANAGEMENT') }}
+                        </a>
+
+                        <a href="{{ route('orders.index') }}"
+                           style="padding: 0.55rem 1.05rem; border-radius: 0.375rem; font-size: 0.75rem; letter-spacing: 0.06em; {{ $isOrders ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'background-color: transparent; color: #166534; font-weight: 600;' }}"
+                           class="transition duration-150 whitespace-nowrap">
+                            {{ __('ORDERS') }}
                         </a>
                     @endcan
 
@@ -112,6 +119,11 @@
                    style="padding: 0.55rem 0.85rem; border-radius: 0.375rem; {{ $isCoc ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'color: #166534; font-weight: 600;' }}"
                    class="block text-xs tracking-wider">
                     {{ __('COC MANAGEMENT') }}
+                </a>
+                <a href="{{ route('orders.index') }}"
+                   style="padding: 0.55rem 0.85rem; border-radius: 0.375rem; {{ $isOrders ? 'background-color: #15803d; color: #ffffff; font-weight: 700;' : 'color: #166534; font-weight: 600;' }}"
+                   class="block text-xs tracking-wider">
+                    {{ __('ORDERS') }}
                 </a>
             @endcan
 
