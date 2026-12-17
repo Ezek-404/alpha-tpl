@@ -95,34 +95,34 @@
     @endif
 
     <!-- Top Actions: Search Input Area at Buttons -->
-    <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4" style="margin-bottom: 1.25rem;">
-        <div class="w-full sm:w-96">
+    <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3" style="margin-bottom: 1.25rem;">
+        <div class="w-full md:w-72 lg:w-80 shrink-0">
             <input
                 type="text"
                 name="search_input"
                 value="{{ $search }}"
                 placeholder="{{ $cfg['placeholder'] }}"
                 class="w-full rounded text-xs font-extrabold tracking-wider uppercase focus:outline-none"
-                style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #475569; padding: 0.55rem 0.9rem;">
+                style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #475569; padding: 0.55rem 0.85rem;">
         </div>
 
-        <div class="flex flex-wrap items-center w-full sm:w-auto" style="gap: 0.75rem;">
+        <div class="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center shrink-0" style="gap: 0.6rem;">
             <button type="button"
                     @click="openAddModal = true"
-                    class="w-full sm:w-auto rounded text-xs font-extrabold tracking-wider uppercase whitespace-nowrap transition duration-150 cursor-pointer"
-                    style="background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; padding: 0.55rem 1.1rem;">
+                    class="inline-flex items-center justify-center shrink-0 rounded text-xs font-extrabold tracking-wider uppercase whitespace-nowrap transition duration-150 cursor-pointer"
+                    style="background-color: #15803d; color: #ffffff; border: 1.5px solid #14532d; padding: 0.55rem 0.95rem;">
                 {{ $cfg['add_btn'] }}
             </button>
             <button type="button"
                     @click="openDeleteModal = true"
-                    class="w-full sm:w-auto rounded text-xs font-extrabold tracking-wider uppercase whitespace-nowrap transition duration-150 cursor-pointer"
-                    style="background-color: #b91c1c; color: #ffffff; border: 1.5px solid #7f1d1d; padding: 0.55rem 1.1rem;">
+                    class="inline-flex items-center justify-center shrink-0 rounded text-xs font-extrabold tracking-wider uppercase whitespace-nowrap transition duration-150 cursor-pointer"
+                    style="background-color: #b91c1c; color: #ffffff; border: 1.5px solid #7f1d1d; padding: 0.55rem 0.95rem;">
                 DELETE SERIES
             </button>
             <button type="button"
                     @click="openCancelModal = true; $nextTick(() => $refs.cancelCocInput?.focus())"
-                    class="w-full sm:w-auto rounded text-xs font-extrabold tracking-wider uppercase whitespace-nowrap transition duration-150 cursor-pointer"
-                    style="background-color: #fef08a; color: #713f12 !important; border: 1.5px solid #a16207; padding: 0.55rem 1.1rem;">
+                    class="inline-flex items-center justify-center shrink-0 rounded text-xs font-extrabold tracking-wider uppercase whitespace-nowrap transition duration-150 cursor-pointer"
+                    style="background-color: #fef08a; color: #713f12 !important; border: 1.5px solid #a16207; padding: 0.55rem 0.95rem;">
                 CANCEL POLICY
             </button>
         </div>

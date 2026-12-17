@@ -84,6 +84,7 @@
 
                             <div class="absolute inset-0 text-[11px] font-bold uppercase tracking-tight data-container coc-data-container" style="font-family: 'Times New Roman', Times, serif !important;">
                                 <div class="absolute" style="top: 145px; left: 630px;">{{ $policy->policy_no }}</div>
+                                <div class="absolute" style="top: 210px; left: 630px;">{{ $policy->or_no }}</div>
                                 <div class="absolute max-w-[350px] leading-tight" style="top: 185px; left: 15px;">{{ $policy->assured }}</div>
                                 <div class="absolute max-w-[350px] leading-tight" style="top: 220px; left: 15px; line-height: 1;">
                                     {{ trim(implode(', ', array_filter([
@@ -123,6 +124,7 @@
 
                             <div class="absolute inset-0 text-[11px] font-bold uppercase tracking-tight data-container policy-data-container" style="font-family: 'Times New Roman', Times, serif !important;">
                                 <div class="absolute" style="top: 180px; left: 585px;">{{ $policy->policy_no }}</div>
+                                <div class="absolute" style="top: 220px; left: 585px;">{{ $policy->or_no }}</div>
                                 <div class="absolute max-w-[350px] leading-tight" style="top: 220px; left: 48px;">{{ $policy->assured }}</div>
                                 <div class="absolute max-w-[350px] leading-tight" style="top: 245px; left: 48px; line-height: 1;">
                                     {{ trim(implode(', ', array_filter([
@@ -149,7 +151,7 @@
 
                                 <div class="absolute" style="top: 330px; left: 48px;">{{ $policy->plate_no }}</div>
                                 <div class="absolute" style="top: 330px; left: 165px;">{{ $policy->chassis_no }}</div>
-                                <div class="absolute" style="top: 330px; left: 320px;">{{ $policy->engine_no }}</div>
+                                <div class="absolute" style="top: 330px; left: 350px;">{{ $policy->engine_no }}</div>
                                 <div class="absolute" style="top: 580px; left: 610px;">{{ $policy->amount }}</div>
                             </div>
                         </div>

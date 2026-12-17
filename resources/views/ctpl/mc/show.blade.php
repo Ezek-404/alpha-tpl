@@ -84,6 +84,7 @@
 
                             <div class="absolute inset-0 text-[11px] font-bold uppercase tracking-tight data-container coc-data-container" style="font-family: 'Times New Roman', Times, serif !important;">
                                 <div class="absolute" style="top: 145px; left: 630px;">{{ $policy->policy_no }}</div>
+                                <div class="absolute" style="top: 215px; left: 630px;">{{ $policy->or_no }}</div>
                                 <div class="absolute max-w-[350px] leading-tight" style="top: 185px; left: 15px;">{{ $policy->assured }}</div>
                                 <div class="absolute max-w-[350px] leading-tight" style="top: 220px; left: 15px; line-height: 1;">
                                     {{ trim(implode(', ', array_filter([
@@ -102,7 +103,7 @@
 
                                 <div class="absolute" style="top: 320px; left: 15px;">{{ $policy->year_model ?? '' }}</div>
                                 <div class="absolute" style="top: 320px; left: 135px;">{{ $policy->make }}</div>
-                                <div class="absolute" style="top: 320px; left: 293px;">{{ $policy->denomination }}</div>
+                                <div class="absolute" style="top: 320px; left: 333px;">{{ $policy->denomination }}</div>
 
                                 <!-- Color (May max-width at leading-tight para mag-wrap pababa kung mahaba) -->
                                 <div class="absolute max-w-[130px] leading-tight" style="top: 320px; left: 460px; line-height: 1;">{{ $policy->color }}</div>
@@ -123,6 +124,7 @@
 
                             <div class="absolute inset-0 text-[11px] font-bold uppercase tracking-tight data-container policy-data-container" style="font-family: 'Times New Roman', Times, serif !important;">
                                 <div class="absolute" style="top: 200px; left: 585px;">{{ $policy->policy_no }}</div>
+                                <div class="absolute" style="top: 250px; left: 585px;">{{ $policy->or_no }}</div>
                                 <div class="absolute max-w-[350px] leading-tight" style="top: 240px; left: 48px;">{{ $policy->assured }}</div>
                                 <div class="absolute max-w-[350px] leading-tight" style="top: 265px; left: 48px; line-height: 1;">
                                     {{ trim(implode(', ', array_filter([
@@ -140,8 +142,8 @@
                                 <div class="absolute" style="top: 287px; left: 583px;">{{ strtoupper(\Carbon\Carbon::parse($policy->created_at)->addYear()->format('M-d-y')) }}</div>
 
                                 <div class="absolute" style="top: 325px; left: 48px;">{{ $policy->year_model ?? '' }}</div>
-                                <div class="absolute" style="top: 325px; left: 165px;">{{ $policy->make }}</div>
-                                <div class="absolute" style="top: 325px; left: 308px;">{{ $policy->denomination }}</div>
+                                <div class="absolute" style="top: 325px; left: 145px;">{{ $policy->make }}</div>
+                                <div class="absolute" style="top: 325px; left: 328px;">{{ $policy->denomination }}</div>
 
                                 <!-- Color (May max-width at leading-tight para mag-wrap pababa kung mahaba) -->
                                 <div class="absolute max-w-[130px] leading-tight" style="top: 325px; left: 443px; line-height: 1;">{{ $policy->color }}</div>

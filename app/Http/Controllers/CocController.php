@@ -276,16 +276,18 @@ class CocController extends Controller
 
         if (!$row) {
             return response()->json([
-                'found'   => true,
-                'exists'  => false,
-                'message' => 'NOT FOUND IN DATABASE',
+                'found'    => true,
+                'exists'   => false,
+                'agent_id' => null,
+                'message'  => 'NOT FOUND IN DATABASE',
             ]);
         }
 
         $statusVal = strtoupper(trim((string) ($row->status ?? 'AVAILABLE')));
+        $agentId = !is_null($row->agent_id) && $row->agent_id !== '' ? (int) $row->agent_id : null;
         $agentLabel = $row->agent_name
-            ? strtoupper(trim((string) $row->agent_name)) . ($row->agent_id ? " (#{$row->agent_id})" : '')
-            : ($row->agent_id ? "AGENT #{$row->agent_id}" : 'UNASSIGNED');
+            ? strtoupper(trim((string) $row->agent_name)) . (!is_null($agentId) ? " (#{$agentId})" : '')
+            : (!is_null($agentId) ? "AGENT #{$agentId}" : 'UNASSIGNED');
 
         $canCancel = in_array($statusVal, ['USED', 'ASSIGNED'], true);
 
@@ -294,6 +296,7 @@ class CocController extends Controller
             'exists'     => true,
             'can_cancel' => $canCancel,
             'status'     => $statusVal,
+            'agent_id'   => $agentId,
             'agent_name' => $agentLabel,
             'message'    => "STATUS: {$statusVal} | ASSIGNED TO: {$agentLabel}",
         ]);
@@ -348,6 +351,13 @@ class CocController extends Controller
                 throw new \Exception("Hindi ma-cancel ang Policy {$policyNo} ({$policyRow->policy_status}). Dapat Used o Assigned lang.");
             }
 
+            $cocAgentId = !is_null($cocRow->agent_id) && $cocRow->agent_id !== '' ? (int) $cocRow->agent_id : null;
+            $policyAgentId = !is_null($policyRow->agent_id) && $policyRow->agent_id !== '' ? (int) $policyRow->agent_id : null;
+
+            if ($cocAgentId !== $policyAgentId) {
+                throw new \Exception('AGENT MISMATCH: DAPAT PARE-PAREHO ANG AGENT ID NG COC, POLICY, AT OR.');
+            }
+
             $orRow = null;
             if ($orNo !== '') {
                 $orRow = DB::table('or_table')
@@ -362,6 +372,11 @@ class CocController extends Controller
                 $orStatusUpper = strtoupper(trim((string) ($orRow->status ?? '')));
                 if (!in_array($orStatusUpper, ['USED', 'ASSIGNED'], true)) {
                     throw new \Exception("Hindi ma-cancel ang OR {$orNo} ({$orRow->status}). Dapat Used o Assigned lang.");
+                }
+
+                $orAgentId = !is_null($orRow->agent_id) && $orRow->agent_id !== '' ? (int) $orRow->agent_id : null;
+                if ($cocAgentId !== $orAgentId) {
+                    throw new \Exception('AGENT MISMATCH: DAPAT PARE-PAREHO ANG AGENT ID NG COC, POLICY, AT OR.');
                 }
             }
 
