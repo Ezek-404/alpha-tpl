@@ -201,7 +201,11 @@
                     data-policy="{{ $log->policy_no ?? '' }}"
                     data-plate="{{ $log->plate_no ?? 'None' }}"
                     data-assured="{{ $log->assured ?? 'None' }}"
-                    data-address="{{ $log->address ?? 'None' }}"
+                    data-address="{{ $log->address ?? '' }}"
+                    data-barangay="{{ $log->barangay ?? '' }}"
+                    data-municipality="{{ $log->municipality ?? '' }}"
+                    data-province="{{ $log->province ?? '' }}"
+                    data-or="{{ $log->or_no ?? '' }}"
                     data-mvtype="{{ $log->denomination ?? 'HB' }}"
                     data-mvfile="{{ $log->mv_file ?? 'None' }}"
                     data-motor="{{ $log->engine_no ?? 'None' }}"
@@ -637,7 +641,6 @@
         margin: 0 !important;
     }
 
-    /* I-reset ang inner spans para walang dobleng border o extra box */
     .custom-pagination-container nav a span,
     .custom-pagination-container nav button span,
     .custom-pagination-container nav span[aria-disabled="true"] span,
@@ -658,7 +661,6 @@
         border-radius: 0 !important;
     }
 
-    /* Connected pill/box items */
     .custom-pagination-container nav a,
     .custom-pagination-container nav button,
     .custom-pagination-container nav span[aria-disabled="true"],
@@ -737,9 +739,7 @@ function editModalData(initialProvince, initialMunicipality, initialBarangay) {
         selectedMunicipalityId: '',
         selectedBarangayId: '',
 
-        init() {
-            // Hindi na kailangan ng mabigat na logic dito para iwas lag
-        },
+        init() {},
 
         async openModal() {
             this.openEditModal = true;
@@ -973,98 +973,134 @@ function logsData() {
                     return;
                 }
 
-                fetch('/batch_template.xlsx')
-                    .then(response => response.arrayBuffer())
-                    .then(data => {
-                        let workbook = XLSX.read(data, { type: 'array' });
-                        let firstSheetName = workbook.SheetNames[0];
-                        let worksheet = workbook.Sheets[firstSheetName];
+                const cleanPart = (val) => {
+                    const v = (val || '').trim();
+                    return (!v || v === '-' || v.toUpperCase() === 'NONE' || v.toUpperCase() === 'N/A') ? '' : v;
+                };
 
-                        let rowIndex = 2;
+                const oicpHeaders = [
+                    'COC Number  *', 'Plate No  *', 'MV file Number *', 'Serial/Chassis No  *',
+                    'Motor No./Engine No.  *', 'Assured Name *', 'Assured Address *',
+                    'Inception Date  *', 'Expiration Date *', 'Vehicle Type  *', 'LTO MV Type  *',
+                    'Mobile Number', 'Email Address', 'O.R Number', 'Policy Number',
+                    'Series/Model', 'Vehicle Make', 'Year', 'Body Type', 'Color'
+                ];
 
-                        rows.forEach(row => {
-                            const checkbox = row.querySelector('.log-checkbox');
-                            if (checkbox && this.selectedLogs.includes(checkbox.value)) {
+                const buildWorkbook = (templateBuffer = null) => {
+                    let workbook;
+                    let sheetName = 'Issuance';
 
-                                let denom = (row.getAttribute('data-mvtype') || '').trim().toUpperCase();
+                    if (templateBuffer) {
+                        workbook = XLSX.read(templateBuffer, { type: 'array' });
+                        sheetName = workbook.SheetNames.includes('Issuance')
+                            ? 'Issuance'
+                            : workbook.SheetNames[0];
+                    } else {
+                        workbook = XLSX.utils.book_new();
+                        const ws = XLSX.utils.aoa_to_sheet([oicpHeaders]);
+                        XLSX.utils.book_append_sheet(workbook, ws, sheetName);
+                    }
 
-                                let oicpVehicleType = "Private Car";
-                                if (["CAR", "UTILITY VEHICLE", "SEDAN", "SUV", "HATCHBACK", "COUPE", "PASSENGER CAR"].includes(denom)) {
-                                    oicpVehicleType = "Private Car";
-                                } else if (denom.includes("TRUCK")) {
-                                    oicpVehicleType = "Heavy Trucks";
-                                } else if (["MC", "MTC", "TRICYCLE"].includes(denom)) {
-                                    oicpVehicleType = "Motorcycles/Tricycles, Trailers";
-                                }
+                    const worksheet = workbook.Sheets[sheetName];
+                    let rowIndex = 2;
 
-                                let ltoMvType = "";
-                                if (denom === "SUV") {
-                                    ltoMvType = "SV";
-                                } else if (denom === "UTILITY VEHICLE") {
-                                    ltoMvType = "UV";
-                                } else if (["CAR", "SEDAN", "HATCHBACK", "COUPE", "PASSENGER"].some(type => denom.includes(type))) {
-                                    ltoMvType = "C";
-                                } else if (denom.includes("TRUCK")) {
-                                    ltoMvType = "TK";
-                                } else if (denom === "MC") {
-                                    ltoMvType = "M";
-                                } else if (denom === "MTC") {
-                                    ltoMvType = "MS";
-                                } else if (denom === "TRICYCLE") {
-                                    ltoMvType = "TC";
-                                } else {
-                                    ltoMvType = denom;
-                                }
+                    rows.forEach(row => {
+                        const checkbox = row.querySelector('.log-checkbox');
+                        if (checkbox && this.selectedLogs.includes(checkbox.value)) {
+                            const denom = (row.getAttribute('data-mvtype') || '').trim().toUpperCase();
 
-                                let rawDateStr = (row.getAttribute('data-created') || '').trim();
-                                let formattedDateStr = rawDateStr.includes(' ') ? rawDateStr.replace(' ', 'T') : rawDateStr;
-                                let inceDateObj = new Date(formattedDateStr);
-                                if (isNaN(inceDateObj.getTime())) inceDateObj = new Date();
-
-                                let expiDateObj = new Date(inceDateObj.getTime());
-                                expiDateObj.setFullYear(expiDateObj.getFullYear() + 1);
-
-                                let rawCoc = row.getAttribute('data-coc') || '';
-                                let cocNumberWithTS = rawCoc.startsWith("TS") ? rawCoc : "TS" + rawCoc;
-
-                                let rowData = [
-                                    "RENEW",
-                                    "Manual",
-                                    "Vehicle",
-                                    row.getAttribute('data-chassis') || '',
-                                    row.getAttribute('data-motor') || '',
-                                    row.getAttribute('data-plate') || '',
-                                    row.getAttribute('data-mvfile') || '',
-                                    row.getAttribute('data-assured') || '',
-                                    row.getAttribute('data-address') || 'N/A',
-                                    "09209167801",
-                                    "TESS_ALPHA1@GMAIL.COM",
-                                    "-",
-                                    cocNumberWithTS,
-                                    row.getAttribute('data-policy') || '',
-                                    "11111111111",
-                                    { v: inceDateObj, t: 'd', z: 'mm/dd/yyyy' },
-                                    { v: expiDateObj, t: 'd', z: 'mm/dd/yyyy' },
-                                    oicpVehicleType,
-                                    ltoMvType,
-                                    "-",
-                                    row.getAttribute('data-series') || '',
-                                    row.getAttribute('data-make') || '',
-                                    row.getAttribute('data-year') || '',
-                                    denom,
-                                    row.getAttribute('data-color') || ''
-                                ];
-
-                                XLSX.utils.sheet_add_aoa(worksheet, [rowData], { origin: `A${rowIndex}` });
-                                rowIndex++;
+                            let oicpVehicleType = 'Private Car';
+                            if (['CAR', 'UTILITY VEHICLE', 'SEDAN', 'SUV', 'HATCHBACK', 'COUPE', 'PASSENGER CAR'].includes(denom)) {
+                                oicpVehicleType = 'Private Car';
+                            } else if (denom.includes('TRUCK')) {
+                                oicpVehicleType = 'Heavy Trucks';
+                            } else if (['MC', 'MTC', 'TRICYCLE'].includes(denom)) {
+                                oicpVehicleType = 'Motorcycles/Tricycles, Trailers';
                             }
-                        });
 
-                        XLSX.writeFile(workbook, "OICPBatchAuthenticate" + new Date().getTime() + ".xlsx");
+                            let ltoMvType = '';
+                            if (denom === 'SUV') {
+                                ltoMvType = 'SV';
+                            } else if (denom === 'UTILITY VEHICLE') {
+                                ltoMvType = 'UV';
+                            } else if (['CAR', 'SEDAN', 'HATCHBACK', 'COUPE', 'PASSENGER'].some(t => denom.includes(t))) {
+                                ltoMvType = 'C';
+                            } else if (denom.includes('TRUCK')) {
+                                ltoMvType = 'TK';
+                            } else if (denom === 'MC') {
+                                ltoMvType = 'M';
+                            } else if (denom === 'MTC') {
+                                ltoMvType = 'MS';
+                            } else if (denom === 'TRICYCLE') {
+                                ltoMvType = 'TC';
+                            } else {
+                                ltoMvType = denom;
+                            }
+
+                            const rawDateStr = (row.getAttribute('data-created') || '').trim();
+                            const formattedDateStr = rawDateStr.includes(' ') ? rawDateStr.replace(' ', 'T') : rawDateStr;
+                            const inceDateObj = new Date(formattedDateStr);
+                            const validInceDate = isNaN(inceDateObj.getTime()) ? new Date() : inceDateObj;
+
+                            const expiDateObj = new Date(validInceDate.getTime());
+                            expiDateObj.setFullYear(expiDateObj.getFullYear() + 1);
+
+                            const rawCoc = cleanPart(row.getAttribute('data-coc'));
+                            const cocNumberWithTS = rawCoc === ''
+                                ? ''
+                                : (rawCoc.toUpperCase().startsWith('TS') ? rawCoc : 'TS' + rawCoc);
+
+                            const fullAddress = [
+                                cleanPart(row.getAttribute('data-address')),
+                                cleanPart(row.getAttribute('data-barangay')),
+                                cleanPart(row.getAttribute('data-municipality')),
+                                cleanPart(row.getAttribute('data-province')),
+                            ].filter(Boolean).join(', ') || 'N/A';
+
+                            const orNumber = cleanPart(row.getAttribute('data-or'));
+
+                            const rowData = [
+                                cocNumberWithTS,                                        // A: COC Number *
+                                row.getAttribute('data-plate') || '',                   // B: Plate No *
+                                row.getAttribute('data-mvfile') || '',                  // C: MV file Number *
+                                row.getAttribute('data-chassis') || '',                 // D: Serial/Chassis No *
+                                row.getAttribute('data-motor') || '',                   // E: Motor No./Engine No. *
+                                row.getAttribute('data-assured') || '',                 // F: Assured Name *
+                                fullAddress,                                            // G: Assured Address *
+                                { v: validInceDate, t: 'd', z: 'mm/dd/yyyy' },          // H: Inception Date *
+                                { v: expiDateObj, t: 'd', z: 'mm/dd/yyyy' },            // I: Expiration Date *
+                                oicpVehicleType,                                        // J: Vehicle Type *
+                                ltoMvType,                                              // K: LTO MV Type *
+                                '09209167801',                                          // L: Mobile Number
+                                'TESS_ALPHA1@GMAIL.COM',                                // M: Email Address
+                                orNumber,                                               // N: O.R Number
+                                row.getAttribute('data-policy') || '',                  // O: Policy Number
+                                row.getAttribute('data-series') || '',                  // P: Series/Model
+                                row.getAttribute('data-make') || '',                    // Q: Vehicle Make
+                                row.getAttribute('data-year') || '',                    // R: Year
+                                denom,                                                  // S: Body Type
+                                row.getAttribute('data-color') || ''                    // T: Color
+                            ];
+
+                            XLSX.utils.sheet_add_aoa(worksheet, [rowData], { origin: `A${rowIndex}` });
+                            rowIndex++;
+                        }
+                    });
+
+                    XLSX.writeFile(workbook, 'OICPBatchAuthenticate' + new Date().getTime() + '.xlsx');
+                };
+
+                fetch('/batch_template_renewal.xlsx')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Template not found');
+                        }
+                        return response.arrayBuffer();
                     })
+                    .then(buffer => buildWorkbook(buffer))
                     .catch(error => {
-                        console.error('Error loading template:', error);
-                        alert('Hindi ma-load ang Excel template file.');
+                        console.warn('Fallback workbook used because template failed to load:', error);
+                        buildWorkbook(null);
                     });
             }
         }

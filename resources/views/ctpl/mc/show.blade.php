@@ -83,10 +83,10 @@
                             <img src="{{ asset('images/coc_mc.png') }}" alt="COC Template" class="w-full h-auto block print:hidden">
 
                             <div class="absolute inset-0 text-[11px] font-bold uppercase tracking-tight data-container coc-data-container" style="font-family: 'Times New Roman', Times, serif !important;">
-                                <div class="absolute" style="top: 145px; left: 630px;">{{ $policy->policy_no }}</div>
-                                <div class="absolute" style="top: 215px; left: 630px;">{{ $policy->or_no }}</div>
-                                <div class="absolute max-w-[350px] leading-tight" style="top: 185px; left: 15px;">{{ $policy->assured }}</div>
-                                <div class="absolute max-w-[350px] leading-tight" style="top: 220px; left: 15px; line-height: 1;">
+                                <div class="absolute" style="top: 155px; left: 620px;">{{ $policy->policy_no }}</div>
+                                <div class="absolute" style="top: 215px; left: 620px;">{{ $policy->or_no }}</div>
+                                <div class="absolute max-w-[350px] leading-tight" style="top: 185px; left: 10px;">{{ $policy->assured }}</div>
+                                <div class="absolute max-w-[350px] leading-tight" style="top: 220px; left: 10px; line-height: 1;">
                                     {{ trim(implode(', ', array_filter([
                                         $policy->address ?? '',
                                         $policy->barangay ?? '',
@@ -96,22 +96,22 @@
                                 </div>
 
                                 <!-- Date Issued -->
-                                <div class="absolute" style="top: 215px; left: 470px;">{{ strtoupper(\Carbon\Carbon::parse($policy->created_at)->format('M-d-y')) }}</div>
+                                <div class="absolute" style="top: 215px; left: 460px;">{{ strtoupper(\Carbon\Carbon::parse($policy->created_at)->format('M-d-y')) }}</div>
                                 <!-- Validity Dates -->
-                                <div class="absolute" style="top: 265px; left: 470px;">{{ strtoupper(\Carbon\Carbon::parse($policy->created_at)->format('M-d-y')) }}</div>
-                                <div class="absolute" style="top: 265px; left: 630px;">{{ strtoupper(\Carbon\Carbon::parse($policy->created_at)->addYear()->format('M-d-y')) }}</div>
+                                <div class="absolute" style="top: 270px; left: 460px;">{{ strtoupper(\Carbon\Carbon::parse($policy->created_at)->format('M-d-y')) }}</div>
+                                <div class="absolute" style="top: 270px; left: 620px;">{{ strtoupper(\Carbon\Carbon::parse($policy->created_at)->addYear()->format('M-d-y')) }}</div>
 
-                                <div class="absolute" style="top: 320px; left: 15px;">{{ $policy->year_model ?? '' }}</div>
-                                <div class="absolute" style="top: 320px; left: 135px;">{{ $policy->make }}</div>
-                                <div class="absolute" style="top: 320px; left: 333px;">{{ $policy->denomination }}</div>
+                                <div class="absolute" style="top: 325px; left: 10px;">{{ $policy->year_model ?? '' }}</div>
+                                <div class="absolute" style="top: 325px; left: 130px;">{{ $policy->make }}</div>
+                                <div class="absolute" style="top: 325px; left: 328px;">{{ $policy->denomination }}</div>
 
                                 <!-- Color (May max-width at leading-tight para mag-wrap pababa kung mahaba) -->
-                                <div class="absolute max-w-[130px] leading-tight" style="top: 320px; left: 460px; line-height: 1;">{{ $policy->color }}</div>
-                                <div class="absolute" style="top: 320px; left: 605px;">{{ preg_replace('/^(\d{6})0+(\d+)/', '$1-$2', $policy->mv_file) }}</div>
+                                <div class="absolute max-w-[130px] leading-tight" style="top: 325px; left: 455px; line-height: 1;">{{ $policy->color }}</div>
+                                <div class="absolute" style="top: 325px; left: 590px;">{{ preg_replace('/^(\d{6})0+(\d+)/', '$1-$2', $policy->mv_file) }}</div>
 
-                                <div class="absolute" style="top: 350px; left: 15px;">{{ $policy->plate_no }}</div>
-                                <div class="absolute" style="top: 350px; left: 135px;">{{ $policy->chassis_no }}</div>
-                                <div class="absolute" style="top: 350px; left: 313px;">{{ $policy->engine_no }}</div>
+                                <div class="absolute" style="top: 350px; left: 10px;">{{ $policy->plate_no }}</div>
+                                <div class="absolute" style="top: 350px; left: 130px;">{{ $policy->chassis_no }}</div>
+                                <div class="absolute" style="top: 350px; left: 308px;">{{ $policy->engine_no }}</div>
                             </div>
                         </div>
                     </div>
