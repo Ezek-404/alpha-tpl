@@ -1,3 +1,26 @@
+@php
+    $activeTab = $tab ?? 'coc';
+    $tabLabel = strtoupper((string) ($config['label'] ?? $activeTab));
+    $trimmedSearch = trim((string) ($search ?? ''));
+    $currentPage = (int) request()->input('page', 1);
+    $appName = config('app.name', 'COC Portal');
+
+    $titleParts = ["{$tabLabel} Management"];
+    if ($trimmedSearch !== '') {
+        $titleParts[] = "Search: \"{$trimmedSearch}\"";
+    }
+    if ($currentPage > 1) {
+        $titleParts[] = "Page {$currentPage}";
+    }
+    $titleParts[] = $appName;
+
+    $cocPageTitle = implode(' | ', $titleParts);
+    $cocPageDescription = "Manage {$tabLabel} series inventory, availability checks, and policy cancellations.";
+@endphp
+
+@section('title', $cocPageTitle)
+@section('meta_description', $cocPageDescription)
+
 <x-app-layout>
     <style>
         .coc-vivid,
@@ -39,7 +62,7 @@
                     <div class="flex items-center gap-2.5">
                         <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #14532d;"></span>
                         <h1 class="text-sm font-extrabold tracking-wider uppercase" style="color: #14532d; line-height: 1.2;">
-                            COC MANAGEMENT — {{ $config['label'] ?? 'COC' }}
+                            COC MANAGEMENT — {{ $tabLabel }}
                         </h1>
                     </div>
                 </div>
@@ -48,14 +71,14 @@
                 <div style="padding: 1.65rem;">
                     <!-- 3 TABS: COC | POLICY | INVOICE -->
                     <div class="flex flex-wrap items-center gap-2" style="margin-bottom: 1.25rem;">
-                        @foreach (['coc' => 'COC', 'policy' => 'POLICY', 'invoice' => 'INVOICE'] as $tabKey => $tabLabel)
-                            @php $isActive = ($tab ?? 'coc') === $tabKey; @endphp
+                        @foreach (['coc' => 'COC', 'policy' => 'POLICY', 'invoice' => 'INVOICE'] as $tabKey => $tabName)
+                            @php $isActive = $activeTab === $tabKey; @endphp
                             <a href="{{ route('coc.index', ['tab' => $tabKey]) }}"
                                class="rounded text-xs font-extrabold tracking-wider uppercase transition duration-150"
                                style="{{ $isActive
                                    ? 'background-color: #15803d; color: #ffffff !important; border: 1.5px solid #14532d; padding: 0.45rem 1.1rem;'
                                    : 'background-color: #ffffff; color: #14532d !important; border: 1.5px solid #475569; padding: 0.45rem 1.1rem;' }}">
-                                {{ $tabLabel }}
+                                {{ $tabName }}
                             </a>
                         @endforeach
                     </div>
@@ -63,7 +86,7 @@
                     <x-coc-table
                         :items="$items"
                         :search="$search"
-                        :tab="$tab ?? 'coc'"
+                        :tab="$activeTab"
                         :config="$config"
                     />
                 </div>
@@ -88,7 +111,7 @@
                     clearTimeout(timeout);
                     timeout = setTimeout(() => {
                         const url = new URL(window.location.href);
-                        url.searchParams.set('tab', '{{ $tab ?? 'coc' }}');
+                        url.searchParams.set('tab', '{{ $activeTab }}');
                         if (this.value.trim() !== '') {
                             url.searchParams.set('search', this.value.trim());
                         } else {

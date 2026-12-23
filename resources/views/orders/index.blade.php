@@ -1,3 +1,28 @@
+@php
+    $appName = config('app.name', 'COC Portal');
+    $currentPage = (int) request()->input('page', 1);
+    $trimmedSearch = trim((string) ($search ?? ''));
+
+    $titleParts = ['Agent Orders & Transmittals'];
+    if ($activeOrder) {
+        $titleParts = ["Transmittal — Order #{$activeOrder->order_id}"];
+    } elseif ($trimmedSearch !== '') {
+        $titleParts[] = "Search: \"{$trimmedSearch}\"";
+    }
+    if ($currentPage > 1) {
+        $titleParts[] = "Page {$currentPage}";
+    }
+    $titleParts[] = $appName;
+
+    $ordersMetaTitle = implode(' | ', $titleParts);
+    $ordersMetaDescription = $activeOrder
+        ? "Validate and assign COC, policy, and OR series for Order #{$activeOrder->order_id}."
+        : 'Manage agent orders, draft transmittals, and series breakdowns.';
+@endphp
+
+@section('title', $ordersMetaTitle)
+@section('meta_description', $ordersMetaDescription)
+
 <x-app-layout>
     <style>
         .orders-vivid,
@@ -91,7 +116,7 @@
 
                     <form method="POST"
                           action="{{ route('orders.saveTransmittal', $activeOrder->order_id) }}"
-                          @submit="return beforeSaveTransmittal($event)"
+                          @submit="beforeSaveTransmittal($event)"
                           style="padding: 1.4rem 1.5rem;"
                           class="space-y-4">
                         @csrf
@@ -134,8 +159,8 @@
                                     <template x-for="(line, idx) in lines" :key="line.uid">
                                         <tr style="border-bottom: 1.5px solid #cbd5e1; background-color: #ffffff;">
                                             <td style="padding: 0.6rem 0.75rem;">
-                                                <select :name="`lines[${idx}][item_type]`"
-                                                        x-model="line.item_type"
+                                                <input type="hidden" :name="`lines[${idx}][item_type]`" :value="line.item_type">
+                                                <select x-model="line.item_type"
                                                         :disabled="line.validated"
                                                         @change="resetLineValidation(line)"
                                                         class="rounded text-xs font-extrabold uppercase"
@@ -144,14 +169,13 @@
                                                     <option value="POLICY">POLICY</option>
                                                     <option value="OR">OR</option>
                                                 </select>
-                                                <input type="hidden" :name="`lines[${idx}][item_type]`" :value="line.item_type" x-if="line.validated">
                                             </td>
 
                                             <td style="padding: 0.6rem 0.75rem;">
                                                 <template x-if="line.item_type !== 'OR'">
                                                     <div>
-                                                        <select :name="`lines[${idx}][vehicle_type]`"
-                                                                x-model="line.vehicle_type"
+                                                        <input type="hidden" :name="`lines[${idx}][vehicle_type]`" :value="line.vehicle_type">
+                                                        <select x-model="line.vehicle_type"
                                                                 :disabled="line.validated"
                                                                 @change="resetLineValidation(line)"
                                                                 class="rounded text-xs font-extrabold uppercase"
@@ -161,7 +185,6 @@
                                                             <option value="CV">CV</option>
                                                             <option value="TC">TC</option>
                                                         </select>
-                                                        <input type="hidden" :name="`lines[${idx}][vehicle_type]`" :value="line.vehicle_type" x-if="line.validated">
                                                     </div>
                                                 </template>
                                                 <span x-show="line.item_type === 'OR'" class="text-xs font-extrabold" style="color: #334155 !important;">—</span>
@@ -170,8 +193,8 @@
                                             <td style="padding: 0.6rem 0.75rem;">
                                                 <template x-if="line.item_type !== 'OR'">
                                                     <div>
-                                                        <select :name="`lines[${idx}][class]`"
-                                                                x-model="line.class"
+                                                        <input type="hidden" :name="`lines[${idx}][class]`" :value="line.class">
+                                                        <select x-model="line.class"
                                                                 :disabled="line.validated"
                                                                 @change="resetLineValidation(line)"
                                                                 class="rounded text-xs font-extrabold uppercase"
@@ -179,7 +202,6 @@
                                                             <option value="OICP">OICP</option>
                                                             <option value="ISAP">ISAP</option>
                                                         </select>
-                                                        <input type="hidden" :name="`lines[${idx}][class]`" :value="line.class" x-if="line.validated">
                                                     </div>
                                                 </template>
                                                 <span x-show="line.item_type === 'OR'" class="text-xs font-extrabold" style="color: #334155 !important;">—</span>
@@ -332,8 +354,8 @@
                                     <th class="text-[11px] font-extrabold uppercase" style="color: #0f172a !important; padding: 0.75rem 1rem;">ORDER ID</th>
                                     <th class="text-[11px] font-extrabold uppercase" style="color: #0f172a !important; padding: 0.75rem 1rem;">AGENT</th>
                                     <th class="text-[11px] font-extrabold uppercase" style="color: #0f172a !important; padding: 0.75rem 1rem;">ORDER DATE</th>
-                                    <th class="text-[11px] font-extrabold uppercase" style="color: #0f172a !important; padding: 0.75rem 1rem;">POLICY PCS</th>
-                                    <th class="text-[11px] font-extrabold uppercase" style="color: #0f172a !important; padding: 0.75rem 1rem;">PLASTIC PCS</th>
+                                    <th class="text-[11px] font-extrabold uppercase" style="color: #0f172a !important; padding: 0.75rem 1rem;">POLICY QTY</th>
+                                    <th class="text-[11px] font-extrabold uppercase" style="color: #0f172a !important; padding: 0.75rem 1rem;">PLASTIC QTY</th>
                                     <th class="text-[11px] font-extrabold uppercase" style="color: #0f172a !important; padding: 0.75rem 1rem;">STATUS</th>
                                     <th class="text-[11px] font-extrabold uppercase" style="color: #0f172a !important; padding: 0.75rem 1rem;">TRANSMITTAL</th>
                                 </tr>
@@ -435,7 +457,6 @@
                 </div>
 
                 <div style="padding: 18px 20px; max-height: 80vh; overflow-y: auto;" x-show="selectedOrder">
-                    <!-- Order Info Cards -->
                     <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px;">
                         <div style="background-color: #f1f5f9; border: 1.5px solid #475569; border-radius: 5px; padding: 10px;">
                             <div style="font-size: 10px; font-weight: 800; color: #334155 !important; margin-bottom: 3px;">AGENT</div>
@@ -465,7 +486,6 @@
                         </div>
                     </div>
 
-                    <!-- Series Table -->
                     <div style="font-size: 11px; font-weight: 800; color: #0f172a !important; margin-bottom: 8px; text-transform: uppercase;">
                         ASSIGNED / ORDERED SERIES BREAKDOWN
                     </div>
@@ -781,6 +801,7 @@
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
+                            'Accept': 'application/json',
                             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
                         },
                         body: JSON.stringify({
@@ -792,6 +813,19 @@
                             expected_qty: line.expected_qty
                         })
                     });
+
+                    if (res.status === 419) {
+                        alert('Nag-expire na ang session. Ire-reload ang page.');
+                        window.location.reload();
+                        return;
+                    }
+                    if (res.status === 401) {
+                        window.location.href = '/login';
+                        return;
+                    }
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}`);
+                    }
 
                     const data = await res.json();
                     line.validated = Boolean(data.valid);

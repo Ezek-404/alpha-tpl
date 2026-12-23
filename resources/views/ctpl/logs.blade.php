@@ -1,3 +1,11 @@
+@php
+    $logsPage = (int) request()->input('page', 1);
+    $logsTitle = 'Transaction Logs' . ($logsPage > 1 ? " (Page {$logsPage})" : '') . ' | ' . config('app.name', 'COC Portal');
+@endphp
+
+@section('title', $logsTitle)
+@section('meta_description', 'Review and edit issued CTPL transaction logs, vehicle specifications, and policy records.')
+
 <x-app-layout>
     <style>
         html, body {

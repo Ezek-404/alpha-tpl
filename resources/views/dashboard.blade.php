@@ -1,82 +1,87 @@
+@php
+    $classes = ['MC', 'PC', 'TC', 'CV'];
+    $todayLabel = \Carbon\Carbon::today()->format('M d, Y');
+    $dashboardMetaTitle = 'Dashboard Overview (' . $todayLabel . ') | ' . config('app.name', 'COC Portal');
+
+    $totalAllAvailable = 0;
+    $totalAllUsed = 0;
+    foreach ($classes as $cls) {
+        $totalAllAvailable += (int) ($data[$cls]['available'] ?? 0);
+        $totalAllUsed      += (int) ($data[$cls]['used'] ?? 0);
+    }
+    $totalAllCoc = $totalAllAvailable + $totalAllUsed;
+
+    $isapTotalAll = 0;
+    $isapTotalUsed = 0;
+    $oicpTotalAll = 0;
+    $oicpTotalUsed = 0;
+
+    foreach ($classes as $cls) {
+        $isapAvail = (int) ($breakdown['ISAP'][$cls]['available'] ?? 0);
+        $isapUsed  = (int) ($breakdown['ISAP'][$cls]['used'] ?? 0);
+        $isapTotalAll  += $isapAvail + $isapUsed;
+        $isapTotalUsed += $isapUsed;
+
+        $oicpAvail = (int) ($breakdown['OICP'][$cls]['available'] ?? 0);
+        $oicpUsed  = (int) ($breakdown['OICP'][$cls]['used'] ?? 0);
+        $oicpTotalAll  += $oicpAvail + $oicpUsed;
+        $oicpTotalUsed += $oicpUsed;
+    }
+
+    $isapAvailTotal = (int) ($isapAvailableTotal ?? max(0, $isapTotalAll - $isapTotalUsed));
+    $oicpAvailTotal = (int) ($oicpAvailableTotal ?? max(0, $oicpTotalAll - $oicpTotalUsed));
+    $todayTxCount   = (int) ($todayTransactionsCount ?? 0);
+
+    $summaryCards = [
+        [
+            'key'       => 'total',
+            'title'     => 'TOTAL COC',
+            'subtitle'  => 'ALL INVENTORY',
+            'value'     => $totalAllCoc,
+            'available' => $totalAllAvailable,
+            'used'      => $totalAllUsed,
+            'accent'    => '#15803d',
+        ],
+        [
+            'key'       => 'isap',
+            'title'     => 'ISAP',
+            'subtitle'  => 'CLASS BREAKDOWN',
+            'value'     => $isapTotalAll,
+            'available' => $isapAvailTotal,
+            'used'      => $isapTotalUsed,
+            'accent'    => '#16a34a',
+        ],
+        [
+            'key'       => 'oicp',
+            'title'     => 'OICP',
+            'subtitle'  => 'CLASS BREAKDOWN',
+            'value'     => $oicpTotalAll,
+            'available' => $oicpAvailTotal,
+            'used'      => $oicpTotalUsed,
+            'accent'    => '#14532d',
+        ],
+        [
+            'key'       => 'today',
+            'title'     => "TODAY'S TRANSACTIONS",
+            'subtitle'  => strtoupper($todayLabel),
+            'value'     => $todayTxCount,
+            'available' => $totalAllAvailable,
+            'used'      => $totalAllUsed,
+            'accent'    => '#15803d',
+        ],
+    ];
+
+    $groups = [
+        ['title' => 'TOTAL COC', 'subtitle' => 'COMBINED MC · PC · TC · CV', 'map' => $data ?? []],
+        ['title' => 'ISAP',      'subtitle' => 'ISAP SERIES BREAKDOWN',     'map' => $breakdown['ISAP'] ?? []],
+        ['title' => 'OICP',      'subtitle' => 'OICP SERIES BREAKDOWN',     'map' => $breakdown['OICP'] ?? []],
+    ];
+@endphp
+
+@section('title', $dashboardMetaTitle)
+@section('meta_description', 'Dashboard overview of COC inventory, ISAP and OICP breakdowns, and today\'s transactions.')
+
 <x-app-layout>
-    @php
-        $classes = ['MC', 'PC', 'TC', 'CV'];
-
-        $totalAllAvailable = 0;
-        $totalAllUsed = 0;
-        foreach ($classes as $cls) {
-            $totalAllAvailable += (int) ($data[$cls]['available'] ?? 0);
-            $totalAllUsed      += (int) ($data[$cls]['used'] ?? 0);
-        }
-        $totalAllCoc = $totalAllAvailable + $totalAllUsed;
-
-        $isapTotalAll = 0;
-        $isapTotalUsed = 0;
-        $oicpTotalAll = 0;
-        $oicpTotalUsed = 0;
-
-        foreach ($classes as $cls) {
-            $isapAvail = (int) ($breakdown['ISAP'][$cls]['available'] ?? 0);
-            $isapUsed  = (int) ($breakdown['ISAP'][$cls]['used'] ?? 0);
-            $isapTotalAll  += $isapAvail + $isapUsed;
-            $isapTotalUsed += $isapUsed;
-
-            $oicpAvail = (int) ($breakdown['OICP'][$cls]['available'] ?? 0);
-            $oicpUsed  = (int) ($breakdown['OICP'][$cls]['used'] ?? 0);
-            $oicpTotalAll  += $oicpAvail + $oicpUsed;
-            $oicpTotalUsed += $oicpUsed;
-        }
-
-        $isapAvailTotal = (int) ($isapAvailableTotal ?? max(0, $isapTotalAll - $isapTotalUsed));
-        $oicpAvailTotal = (int) ($oicpAvailableTotal ?? max(0, $oicpTotalAll - $oicpTotalUsed));
-        $todayTxCount   = (int) ($todayTransactionsCount ?? 0);
-
-        $summaryCards = [
-            [
-                'key'       => 'total',
-                'title'     => 'TOTAL COC',
-                'subtitle'  => 'ALL INVENTORY',
-                'value'     => $totalAllCoc,
-                'available' => $totalAllAvailable,
-                'used'      => $totalAllUsed,
-                'accent'    => '#15803d',
-            ],
-            [
-                'key'       => 'isap',
-                'title'     => 'ISAP',
-                'subtitle'  => 'CLASS BREAKDOWN',
-                'value'     => $isapTotalAll,
-                'available' => $isapAvailTotal,
-                'used'      => $isapTotalUsed,
-                'accent'    => '#16a34a',
-            ],
-            [
-                'key'       => 'oicp',
-                'title'     => 'OICP',
-                'subtitle'  => 'CLASS BREAKDOWN',
-                'value'     => $oicpTotalAll,
-                'available' => $oicpAvailTotal,
-                'used'      => $oicpTotalUsed,
-                'accent'    => '#14532d',
-            ],
-            [
-                'key'       => 'today',
-                'title'     => "TODAY'S TRANSACTIONS",
-                'subtitle'  => strtoupper(\Carbon\Carbon::today()->format('M d, Y')),
-                'value'     => $todayTxCount,
-                'available' => $totalAllAvailable,
-                'used'      => $totalAllUsed,
-                'accent'    => '#15803d',
-            ],
-        ];
-
-        $groups = [
-            ['title' => 'TOTAL COC', 'subtitle' => 'COMBINED MC · PC · TC · CV', 'map' => $data ?? []],
-            ['title' => 'ISAP',      'subtitle' => 'ISAP SERIES BREAKDOWN',     'map' => $breakdown['ISAP'] ?? []],
-            ['title' => 'OICP',      'subtitle' => 'OICP SERIES BREAKDOWN',     'map' => $breakdown['OICP'] ?? []],
-        ];
-    @endphp
-
     <style>
         .dash-shell {
             font-family: inherit;
@@ -137,10 +142,15 @@
             border-color: #15803d;
             box-shadow: 0 3px 8px rgba(20, 83, 45, 0.12);
         }
+        .dash-btn:focus-visible {
+            outline: 2px solid #15803d;
+            outline-offset: 2px;
+        }
         .dash-btn-primary {
             background-color: #15803d;
             color: #ffffff;
             border-color: #14532d;
+            box-shadow: 0 3px 10px rgba(20, 83, 45, 0.18);
         }
         .dash-btn-primary:hover {
             background-color: #166534;
@@ -320,7 +330,7 @@
 
     <div class="dash-shell uppercase">
         <div class="dash-wrap">
-            <!-- HEADER -->
+            <!-- HEADER (CLEAR CTA ABOVE THE FOLD) -->
             <div class="dash-topbar">
                 <div style="display:flex;align-items:center;gap:8px;">
                     <span style="width:10px;height:10px;border-radius:999px;background:#14532d;display:inline-block;"></span>
@@ -330,7 +340,7 @@
                 </div>
                 <div class="dash-actions">
                     <span class="dash-btn dash-date-pill">
-                        {{ strtoupper(\Carbon\Carbon::today()->format('M d, Y')) }}
+                        {{ strtoupper($todayLabel) }}
                     </span>
                     <button type="button" id="refreshDashboardBtn" class="dash-btn">
                         REFRESH

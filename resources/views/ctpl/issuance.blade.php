@@ -1,3 +1,6 @@
+@section('title', 'CTPL Issuance | ' . config('app.name', 'COC Portal'))
+@section('meta_description', 'Issue a new CTPL policy with quick vehicle search, PSGC address cascading, and real-time COC, policy, and OR validation.')
+
 <x-app-layout>
     <style>
         html, body {

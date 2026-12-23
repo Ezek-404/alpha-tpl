@@ -125,7 +125,7 @@
                             <div class="absolute inset-0 text-[11px] font-bold uppercase tracking-tight data-container policy-data-container" style="font-family: 'Times New Roman', Times, serif !important;">
                                 <div class="absolute" style="top: 180px; left: 585px;">{{ $policy->policy_no }}</div>
                                 <div class="absolute" style="top: 220px; left: 585px;">{{ $policy->or_no }}</div>
-                                <div class="absolute max-w-[350px] leading-tight" style="top: 220px; left: 48px;">{{ $policy->assured }}</div>
+                                <div class="absolute max-w-[350px] leading-tight" style="top: 210px; left: 48px;">{{ $policy->assured }}</div>
                                 <div class="absolute max-w-[350px] leading-tight" style="top: 245px; left: 48px; line-height: 1;">
                                     {{ trim(implode(', ', array_filter([
                                         $policy->address ?? '',

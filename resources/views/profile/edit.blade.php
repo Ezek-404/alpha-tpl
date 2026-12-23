@@ -1,3 +1,6 @@
+@section('title', 'Account Profile | ' . config('app.name', 'COC Portal'))
+@section('meta_description', 'Manage your account profile information, password, and account deletion settings.')
+
 <x-app-layout>
     <style>
         html, body {
@@ -58,8 +61,7 @@
             box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.15) !important;
         }
 
-        #profile-page-root button[type="submit"],
-        #profile-page-root button.inline-flex {
+        #profile-page-root form button[type="submit"] {
             background-color: #15803d !important;
             color: #ffffff !important;
             border: 1.5px solid #14532d !important;
@@ -72,7 +74,7 @@
             box-shadow: none !important;
         }
 
-        #profile-page-root button[type="submit"]:hover {
+        #profile-page-root form button[type="submit"]:hover {
             background-color: #166534 !important;
         }
 
@@ -80,12 +82,14 @@
         #profile-delete-card header h2 {
             color: #b91c1c !important;
         }
-        #profile-delete-card button {
+        #profile-delete-card button[type="submit"],
+        #profile-delete-card [x-data] > button {
             background-color: #dc2626 !important;
             border-color: #991b1b !important;
             color: #ffffff !important;
         }
-        #profile-delete-card button:hover {
+        #profile-delete-card button[type="submit"]:hover,
+        #profile-delete-card [x-data] > button:hover {
             background-color: #b91c1c !important;
         }
     </style>
@@ -110,7 +114,7 @@
                     </div>
                     <span class="text-xs font-bold px-3 py-1 rounded uppercase tracking-wider"
                           style="background-color: #f0fdf4; color: #15803d; border: 1.5px solid #86efac;">
-                        USER: {{ strtoupper(Auth::user()->name) }}
+                        USER: {{ strtoupper(Auth::user()?->name ?? 'USER') }}
                     </span>
                 </div>
 
@@ -118,12 +122,14 @@
                 <div style="padding: 1.65rem; display: flex; flex-direction: column; gap: 1.5rem;">
 
                     <!-- Profile Information Card -->
-                    <div class="rounded-md"
-                         style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.5rem;">
-                        <div class="max-w-xl">
-                            @include('profile.partials.update-profile-information-form')
+                    @if(view()->exists('profile.partials.update-profile-information-form'))
+                        <div class="rounded-md"
+                             style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.5rem;">
+                            <div class="max-w-xl">
+                                @include('profile.partials.update-profile-information-form')
+                            </div>
                         </div>
-                    </div>
+                    @endif
 
                     <!-- Update Password Card -->
                     @if(view()->exists('profile.partials.update-password-form'))
@@ -136,13 +142,15 @@
                     @endif
 
                     <!-- Delete User Card -->
-                    <div id="profile-delete-card"
-                         class="rounded-md"
-                         style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.5rem;">
-                        <div class="max-w-xl">
-                            @include('profile.partials.delete-user-form')
+                    @if(view()->exists('profile.partials.delete-user-form'))
+                        <div id="profile-delete-card"
+                             class="rounded-md"
+                             style="background-color: #ffffff; border: 2px solid #64748b; padding: 1.5rem;">
+                            <div class="max-w-xl">
+                                @include('profile.partials.delete-user-form')
+                            </div>
                         </div>
-                    </div>
+                    @endif
 
                 </div>
 

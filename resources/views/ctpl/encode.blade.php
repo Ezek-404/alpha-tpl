@@ -1,3 +1,6 @@
+@section('title', 'MC CTPL Encode | ' . config('app.name', 'COC Portal'))
+@section('meta_description', 'Encode MC CTPL issuance directly on the COC sheet template with live COC, policy, OR, and MV file checks.')
+
 <x-app-layout>
     <style>
         .mc-fit-wrapper {
